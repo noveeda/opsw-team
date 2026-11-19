@@ -42,3 +42,12 @@ def test_commands_reference_only_existing_templates():
     for name in COMMANDS:
         for ref in re.findall(r"spdd/template/[\w-]+\.md", read(f"spdd/commands/spdd-{name}.md")):
             assert (ROOT / ref).exists(), f"spdd-{name}.md가 없는 템플릿을 가리킴: {ref}"
+
+
+def test_requirements_docs_have_required_sections():
+    files = sorted((ROOT / "requirements").glob("OPSW-*.md"))
+    assert [f.name[:8] for f in files] == [f"OPSW-00{n}" for n in range(2, 10)]
+    for f in files:
+        text = f.read_text(encoding="utf-8")
+        missing = [s for s in ["담당:", "## 유저 스토리", "## 인수 조건", "## 범위 밖", "## 참고"] if s not in text]
+        assert not missing, f"{f.name}에 없는 항목: {missing}"
