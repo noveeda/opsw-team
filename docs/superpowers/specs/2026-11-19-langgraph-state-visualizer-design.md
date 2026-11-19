@@ -116,6 +116,7 @@ SPDD 원문: Thoughtworks, "Structured-Prompt-Driven Development (SPDD)", https:
 | `AGENTS.md` | 공통 규칙 원본(기술 스택, 폴더 구조, 코딩 규칙, SPDD 절차, 커맨드 호출 규칙) | Codex(기본), Gemini(설정), Claude(import) |
 | `CLAUDE.md` | 한 줄 `@AGENTS.md` | Claude Code |
 | `.gemini/settings.json` | `{"context": {"fileName": ["AGENTS.md"]}}` | Gemini CLI |
+| `GEMINI.md` | 한 줄 `@AGENTS.md` (설정을 무시하는 Gemini CLI 버전 대비) | Gemini CLI |
 | `spdd/commands/spdd-*.md` | SPDD 커맨드 프롬프트 원본(평범한 마크다운) | 모든 도구 |
 
 **커맨드 호출 규칙**(AGENTS.md에 명시): 사용자가 `spdd-analysis <대상>`처럼 말하면 AI는 `spdd/commands/spdd-analysis.md`를 읽고 그 지시를 따른다. 어떤 도구에서든 같은 문장으로 동작한다.
@@ -140,7 +141,7 @@ SPDD 원문: Thoughtworks, "Structured-Prompt-Driven Development (SPDD)", https:
 - 로직을 수정할 때는 Canvas를 먼저 고치고 `spdd-generate`를 실행한다.
 - 리팩터링은 코드를 먼저 고치고 `spdd-sync`를 실행한다.
 - **PR 하나 = Canvas 하나 + 그 Canvas로 만든 코드**. 리뷰어는 "버그 찾기"보다 "Canvas 의도대로 됐는지"를 본다.
-- 파일 이름: `<ID>-<YYYYMMDDHHmm>-[<Type>]-<이름>.md` (예: `OPSW-003-202611201030-[Feat]-state-panel.md`), Type ∈ Analysis / Feat / Test / Fix
+- 파일 이름: `<ID>-<YYYYMMDDHHmm>-<Type>-<이름>.md` (예: `OPSW-003-202611201030-Feat-state-panel.md`), Type ∈ Analysis / Feat / Test / Fix
 
 ### 5.4 형상관리·협업 (VS Code + Git) [제안]
 
@@ -220,7 +221,8 @@ opsw-team/
 }
 ```
 
-- **타임라인 한 칸 = LangGraph 슈퍼스텝 하나.** 병렬 노드는 같은 칸에서 함께 강조된다(시나리오 3).
+- **타임라인 한 칸 = LangGraph 슈퍼스텝 하나.** 병렬 노드는 같은 칸에서 함께 강조된다(시나리오 3). 엣지로 직접 이어진 두 노드는 같은 칸에 있을 수 없다(검증기가 검사).
+- 아무것도 반환하지 않은 노드의 `updates` 값은 `{}`로 정규화한다(LangGraph는 `None`을 준다).
 - `updates`(노드별로 반환한 것)와 `state`(reducer 적용 후)를 **둘 다** 저장한다. 시나리오 3에서 "각 노드가 반환한 값 ≠ 합쳐진 결과"를 보여주기 위해서다. 병렬 노드 여럿이 한 칸에 있으므로 `updates`는 노드 id로 나눈다. [제안, 빌더 점검 반영]
 - 그래프 구조는 손으로 쓰지 않고 컴파일된 그래프에서 추출한다(`graph.get_graph()`). 노드 좌표는 웹에서 dagre로 계산한다.
 - state 스냅샷은 체크포인터(`InMemorySaver`) + `get_state_history` 또는 `stream_mode` 기록에서 만든다. 어느 쪽을 쓸지는 빌더 재량.

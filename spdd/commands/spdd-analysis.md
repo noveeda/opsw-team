@@ -13,17 +13,19 @@
 
 ## 출력
 
-- `spdd/analysis/<ID>-<YYYYMMDDHHmm>-[Analysis]-<이름>.md`
+- `spdd/analysis/<ID>-<YYYYMMDDHHmm>-Analysis-<이름>.md`
 - 형식: `spdd/template/analysis.md`
 - `<이름>`은 요구사항 파일명의 이름 부분을 그대로 쓴다.
 
 ## 절차
 
-1. `requirements/<ID>-*.md`를 읽는다. 요구사항이 참고하는 설계 문서의 절도 읽는다.
-2. 요구사항의 도메인 키워드(예: trace, step, node, state, timeline)로 코드베이스를 검색해 관련 파일을 찾고 읽는다.
-3. `trace_schema/trace.schema.json`과 관련이 있으면 반드시 읽고, 이 기능이 어떤 필드를 쓰는지 적는다.
-4. `spdd/template/analysis.md`의 모든 섹션을 채운다. 설계 방향 후보는 2개 이상 적고 하나를 추천한다.
-5. 출력 경로에 저장한다.
+1. 현재 브랜치를 확인한다. `feat/<ID>-<이름>`이 아니면 최신 `main`에서 그 브랜치를 만든다: `git switch main && git pull && git switch -c feat/<ID>-<이름>` (이미 있으면 `git switch feat/<ID>-<이름>`)
+2. `requirements/<ID>-*.md`를 읽는다. 요구사항이 참고하는 설계 문서의 절도 읽는다.
+3. 요구사항의 도메인 키워드(예: trace, step, node, state, timeline)로 코드베이스를 검색해 관련 파일을 찾고 읽는다.
+4. `trace_schema/trace.schema.json`과 관련이 있으면 반드시 읽고, 이 기능이 어떤 필드를 쓰는지 적는다.
+5. `spdd/template/analysis.md`의 모든 섹션을 채운다. 설계 방향 후보는 2개 이상 적고 하나를 추천한다.
+6. 출력 경로에 저장하고 커밋한다: `docs(<ID>): 분석 문서`
+7. 사용자가 나중에 열린 질문에 답하면, 그 답을 분석 문서의 "열린 질문" 아래에 `답:`으로 적고 "없음"으로 바꾼 뒤 커밋한다.
 
 ## 멈춰야 할 때
 

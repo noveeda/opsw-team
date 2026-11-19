@@ -6,7 +6,7 @@ REASONS Canvas의 Operations를 순서대로, 하나씩 테스트와 함께 구�
 
 ## 입력
 
-- Canvas 경로 (예: `spdd-generate spdd/prompt/OPSW-003-202611201030-[Feat]-trace-exporter.md`)
+- Canvas 경로 (예: `spdd-generate spdd/prompt/OPSW-003-202611201030-Feat-trace-exporter.md`)
 - 선택: 특정 Operation 번호만 (예: `… O3`)
 - `AGENTS.md`
 
@@ -19,6 +19,7 @@ REASONS Canvas의 Operations를 순서대로, 하나씩 테스트와 함께 구�
 
 1. Canvas 전체와 `AGENTS.md`를 읽는다.
 2. Operations를 번호 순서대로 하나씩 진행한다. 각 Operation마다:
+   0. 이 Operation의 "완료 확인" 테스트가 이미 있고 통과하면 건너뛰고, 완료 보고에 "이미 구현됨"으로 적는다.
    1. "완료 확인"에 적힌 테스트를 먼저 작성한다. 테스트 시나리오가 필요하면 `spdd/template/test-scenarios.md` 형식을 참고한다.
    2. 테스트를 실행해 **실패하는 것을 확인**한다.
    3. 테스트를 통과시키는 최소한의 코드를 작성한다.

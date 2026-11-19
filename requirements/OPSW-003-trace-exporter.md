@@ -13,6 +13,8 @@
 - [ ] `scenarios/s1_blog.py`: 리서처 → 작가 → 검토자 순차 그래프 (블로그 글 작성)
 - [ ] LLM 자리에는 langchain-core의 가짜 채팅 모델만 쓴다. 실제 LLM 호출·API 키 없음
 - [ ] 타임라인 한 칸 = LangGraph 슈퍼스텝 하나. 병렬 노드는 같은 단계의 `activeNodes`에 함께 들어간다
+- [ ] 슈퍼스텝 구분은 체크포인트 기록(`get_state_history`, 입력 스냅샷인 step -1은 제외) 또는 `tasks`/`debug` 스트림으로 한다. `values` 청크 경계로 묶지 않는다 (아무것도 쓰지 않은 슈퍼스텝은 `values`가 나오지 않아 두 단계가 하나로 합쳐진다. 검증기가 엣지로 이어진 두 노드가 한 단계에 있으면 오류를 낸다)
+- [ ] 노드가 `{}` 또는 `None`을 반환하면 LangGraph `updates` 스트림은 `None`을 준다. trace에는 `{}`로 정규화해 쓴다 (스키마는 `null`을 허용하지 않음)
 - [ ] `updates`는 노드별 반환값, `state`는 reducer 적용 후 전체 state, `initialState`는 그래프 입력값
 - [ ] 그래프 구조(`graph.nodes`, `graph.edges`)는 컴파일된 그래프에서 추출한다 (손으로 쓰지 않음). START/END id는 `__start__`/`__end__`
 - [ ] `source`는 시나리오 .py 전체, `nodeCode`는 각 노드 함수의 줄 범위

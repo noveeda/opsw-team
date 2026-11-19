@@ -21,7 +21,8 @@
 2. 영향받는 섹션(R·E·A·S·O·N·S)만 고친다. 영향 없는 섹션은 건드리지 않는다.
 3. 요구사항 자체가 바뀌었으면 `requirements/<ID>-*.md`의 인수 조건도 같게 고친다.
 4. 변경 이력을 추가하고, 수정된 Canvas를 사용자에게 보여준다.
-5. 바뀌거나 새로 생긴 Operation만 `spdd/commands/spdd-generate.md`의 절차대로 구현한다.
+5. Canvas 변경을 커밋한다: `docs(<ID>): Canvas 갱신 — <요약>`
+6. 이 Canvas로 이미 구현된 코드가 있을 때만(Structure의 파일이 존재할 때만), 바뀌거나 새로 생긴 Operation을 `spdd/commands/spdd-generate.md`의 절차대로 구현한다. 코드가 아직 없으면 여기서 끝내고 `spdd-generate`를 안내한다.
 
 ## 멈춰야 할 때
 

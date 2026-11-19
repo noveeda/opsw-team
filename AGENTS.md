@@ -32,7 +32,7 @@ LangGraph의 **공유 State**를 중심으로, 여러 에이전트가 협업하�
 ## 4. 폴더 구조
 
 ```
-AGENTS.md / CLAUDE.md / .gemini/settings.json   # AI 도구 공통 규칙
+AGENTS.md / CLAUDE.md / GEMINI.md / .gemini/settings.json   # AI 도구 공통 규칙
 requirements/        # 기능별 요구사항 (OPSW-NNN-*.md)
 spdd/
   commands/          # SPDD 커맨드 원본 (spdd-*.md)
@@ -67,15 +67,15 @@ SPDD 원문: Thoughtworks, "Structured-Prompt-Driven Development (SPDD)", https:
 | `spdd-sync` | 코드 변경(리팩터링 등) → Canvas에 반영 | `spdd/prompt/` |
 | `spdd-code-review` | Canvas + diff → 의도와 어긋난 부분 지적 | 대화로 보고 |
 
-- 파일명: `<ID>-<YYYYMMDDHHmm>-[<Type>]-<이름>.md`. ID는 `OPSW-NNN`, Type은 `Analysis` / `Feat` / `Test` / `Fix` 중 하나. 예: `OPSW-003-202611201030-[Feat]-trace-exporter.md`
+- 파일명: `<ID>-<YYYYMMDDHHmm>-<Type>-<이름>.md`. ID는 `OPSW-NNN`, Type은 `Analysis` / `Feat` / `Test` / `Fix` 중 하나. 예: `OPSW-003-202611201030-Feat-trace-exporter.md`
 - Canvas는 손으로 직접 고치지 않는다. AI 대화(커맨드)를 통해서만 고친다.
-- 로직을 수정할 때는 Canvas를 먼저 고치고(`spdd-prompt-update`) `spdd-generate`를 실행한다.
+- 로직을 수정할 때는 `spdd-prompt-update`로 Canvas를 먼저 고친다. 이미 구현된 코드가 있으면 이 커맨드가 바뀐 Operation만 다시 구현한다. 아직 코드가 없으면(생성 전 Canvas 검토 단계) Canvas만 고치고, 이후 `spdd-generate`로 처음부터 구현한다.
 - 리팩터링은 코드를 먼저 고치고 `spdd-sync`를 실행한다.
 - **기능 코드만** Canvas를 거친다. 레포 세팅·CI·설정 파일은 일반 PR로 처리한다.
 
 ## 7. SPDD 커맨드 호출 규칙
 
-사용자가 `spdd-<이름> <대상>` 또는 `/spdd-<이름> <대상>`이라고 말하면 `spdd/commands/spdd-<이름>.md`를 읽고 그 지시를 그대로 따른다. 해당 파일이 없으면 추측하지 말고 없다고 답한다.
+사용자가 `spdd-<이름> <대상>`이라고 말하면 (앞에 `/`를 붙이지 않는다. 붙이면 각 도구가 자체 명령으로 해석해 "알 수 없는 명령"이 된다) `spdd/commands/spdd-<이름>.md`를 읽고 그 지시를 그대로 따른다. 해당 파일이 없으면 추측하지 말고 없다고 답한다.
 
 ## 8. Git 규칙
 

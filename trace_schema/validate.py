@@ -1,8 +1,10 @@
 """trace JSON 검증기.
 
-사용법: uv run python -m trace_schema.validate <file> [<file> ...]
+사용법: uv run python -m trace_schema.validate <파일 또는 패턴> [...]
+패턴(*.json)은 검증기가 직접 펼친다 (PowerShell은 펼쳐 주지 않음).
 """
 
+import glob
 import json
 import sys
 from pathlib import Path
@@ -51,7 +53,15 @@ def _cross_reference_errors(trace: dict) -> list[str]:
     for node_id in sorted(node_ids - {START, END} - trace["nodeCode"].keys()):
         errors.append(f"nodeCode: 노드 '{node_id}'의 코드 위치가 없음")
 
+    edges = {(e["source"], e["target"]) for e in trace["graph"]["edges"]}
+
     for i, step in enumerate(trace["steps"]):
+        active = set(step["activeNodes"])
+        for source, target in sorted(edges):
+            if source in active and target in active:
+                errors.append(
+                    f"steps/{i}/activeNodes: 엣지로 이어진 '{source}'와 '{target}'는 같은 슈퍼스텝에 있을 수 없음"
+                )
         if step["index"] != i:
             errors.append(f"steps/{i}/index: {i}이어야 하는데 {step['index']}")
         for node_id in step["activeNodes"]:
@@ -66,12 +76,27 @@ def _cross_reference_errors(trace: dict) -> list[str]:
 
 def main(argv: list[str]) -> int:
     failed = False
-    for path in argv:
-        errors = validate_trace(load_trace(path))
+    for pattern in argv:
+        paths = sorted(glob.glob(pattern)) if any(c in pattern for c in "*?[") else [pattern]
+        if not paths or not Path(paths[0]).is_file():
+            print(f"{pattern}: 파일을 찾을 수 없음")
+            failed = True
+            continue
+        failed = _check_files(paths) or failed
+    return 1 if failed else 0
+
+
+def _check_files(paths: list[str]) -> bool:
+    failed = False
+    for path in paths:
+        try:
+            errors = validate_trace(load_trace(path))
+        except (OSError, json.JSONDecodeError) as e:
+            errors = [f"읽을 수 없음: {e}"]
         for error in errors:
             print(f"{path}: {error}")
         failed = failed or bool(errors)
-    return 1 if failed else 0
+    return failed
 
 
 if __name__ == "__main__":

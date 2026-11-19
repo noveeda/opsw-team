@@ -51,3 +51,18 @@ def test_requirements_docs_have_required_sections():
         text = f.read_text(encoding="utf-8")
         missing = [s for s in ["담당:", "## 유저 스토리", "## 인수 조건", "## 범위 밖", "## 참고"] if s not in text]
         assert not missing, f"{f.name}에 없는 항목: {missing}"
+
+
+SPDD_DOCS = ["AGENTS.md", *[f"spdd/commands/spdd-{n}.md" for n in COMMANDS]]
+
+
+def test_spdd_filenames_have_no_glob_brackets():
+    # [Feat] 같은 대괄호는 셸 glob과 PowerShell 경로에서 문자 클래스로 해석되어 파일을 못 찾는다
+    for rel in SPDD_DOCS:
+        assert not re.search(r"\[(Analysis|Feat|Fix|Test|<Type>)\]", read(rel)), rel
+
+
+def test_no_slash_command_form_is_advertised():
+    # 네이티브 래퍼가 없으므로 /spdd-… 형태는 각 도구에서 '알 수 없는 명령'이 된다
+    for rel in SPDD_DOCS:
+        assert not re.search(r"(?<![\w/])/spdd-", read(rel)), rel
