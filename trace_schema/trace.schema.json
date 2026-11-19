@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/noveeda/opsw-team/trace_schema/trace.schema.json",
+  "title": "LangGraph 시나리오 실행 기록(trace)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "concept", "graph", "source", "nodeCode", "initialState", "steps"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^s\\d+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "concept": { "type": "string", "minLength": 1 },
+    "graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "label": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "target", "conditional", "label"],
+            "properties": {
+              "source": { "type": "string" },
+              "target": { "type": "string" },
+              "conditional": { "type": "boolean" },
+              "label": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "source": { "type": "string" },
+    "nodeCode": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["startLine", "endLine"],
+        "properties": {
+          "startLine": { "type": "integer", "minimum": 1 },
+          "endLine": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "initialState": { "type": "object" },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["index", "activeNodes", "caption", "updates", "state"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 0 },
+          "activeNodes": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "caption": { "type": "string", "minLength": 1 },
+          "updates": { "type": "object", "additionalProperties": { "type": "object" } },
+          "state": { "type": "object" }
+        }
+      }
+    }
+  }
+}
