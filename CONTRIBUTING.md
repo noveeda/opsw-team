@@ -4,15 +4,7 @@
 
 ## 0. 처음 한 번
 
-```bash
-git clone https://github.com/noveeda/opsw-team.git
-cd opsw-team
-uv sync
-uv run pytest
-```
-
-- 필요한 것: Python 3.11 이상, [uv](https://docs.astral.sh/uv/), Node 24 (웹 작업 시), VS Code
-- VS Code에서 폴더를 열면 권장 확장 설치 알림이 뜹니다. 모두 설치해 주세요.
+[README의 프로젝트 셋업](README.md#프로젝트-셋업)을 끝까지 따라 하고, 마지막 "셋업 확인 체크리스트"를 모두 통과했는지 확인합니다.
 
 ## 1. 규칙 원본은 `AGENTS.md` 하나
 
