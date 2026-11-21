@@ -83,6 +83,7 @@ SPDD 원문: Thoughtworks, "Structured-Prompt-Driven Development (SPDD)", https:
 - 브랜치: `feat/OPSW-NNN-<이름>` (설정 작업은 `chore/OPSW-NNN-<이름>`)
 - 커밋 메시지: Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`)
 - PR 하나 = Canvas 하나 + 그 Canvas로 만든 코드. PR 본문에 Issue 번호와 Canvas 경로를 적는다.
+- PR 본문은 `.github/pull_request_template.md` 형식을 그대로 쓴다. 체크리스트는 **실제로 실행해서 통과를 확인한 항목만** `[x]`로 체크하고, 관계없는 항목은 `[x] … — 해당 없음`으로 적는다. 실행하지 않은 항목을 체크하지 않는다.
 
 ## 9. 검증 명령
 
