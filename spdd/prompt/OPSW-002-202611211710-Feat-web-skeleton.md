@@ -19,7 +19,7 @@
 | R3 | `trace_schema/examples/s1.sample.json`을 `web/public/traces/s1.json`으로 복사해 사용한다 | 두 파일이 바이트 단위로 같음 (`git diff --no-index` 출력 없음). `uv run python -m trace_schema.validate web/public/traces/*.json` → 출력 없음 |
 | R4 | `web/public/traces/`의 trace 목록을 읽어 상단 드롭다운에서 시나리오를 고를 수 있다 | `loadTraces.test.ts` (O3), `App.test.tsx`의 드롭다운 테스트 (O4) |
 | R5 | 대시보드 4영역의 빈 자리가 배치되어 있다: 그래프(왼쪽, 넓게) / State(오른쪽) / 코드(아래) / 캡션 + 타임라인(맨 아래) | `App.test.tsx`의 4영역 테스트 (O4) + `npm --prefix web run dev`로 화면 확인 |
-| R6 | trace용 TypeScript 타입이 `trace_schema/trace.schema.json`의 필드와 일치한다 | `trace.test.ts` (O2) + 빌드의 타입 검사 |
+| R6 | trace용 TypeScript 타입이 `trace_schema/trace.schema.json`의 필드와 일치한다 | `trace.test.ts`의 키 목록 테스트 2개 (O2) + `TRACE_KEYS`·`STEP_KEYS`의 컴파일 검사. 샘플 값의 형식은 CI의 `trace_schema.validate`가 확인 |
 | R7 | 선택한 시나리오의 `title`과 `concept`이 화면에 보인다 | `App.test.tsx`의 제목·개념 테스트 (O4) |
 
 추가 완료 기준(분석에서 정함):
@@ -59,7 +59,7 @@ Trace
 1. **trace 목록**: 코드 안 고정 목록 `SCENARIO_IDS = ["s1", "s2", "s3", "s4"]`. 각 id를 `${BASE_URL}traces/<id>.json`으로 불러오고, 응답 실패·JSON 파싱 실패(Vite 개발 서버가 없는 파일에 `index.html`을 주는 경우 포함)는 "아직 없음"으로 보고 건너뛴다. 결과는 `SCENARIO_IDS` 순서를 유지한다. 대안(목록 파일, Vite 플러그인)은 분석 문서 참고 — 목록 파일을 `public/traces/`에 두면 CI trace 검증이 실패하고, 플러그인은 과하다.
 2. **패널 구조**: `App`이 상태를 갖고 4개 패널에 props로 내려준다. 이 기능에서 패널은 영역 이름과 간단한 안내 문구만 보여주는 자리 표시다. props는 OPSW-004·005와의 계약이므로 아래 Structure의 시그니처를 그대로 쓴다.
 3. **타입 일치**: 타입은 손으로 쓴다. `Record<keyof Trace, true>` 형태의 키 목록 객체를 두어, 타입의 키가 하나라도 빠지거나 남으면 컴파일 오류가 나게 한다. 테스트는 그 키 목록과 스키마 `required` 목록이 같은지 확인한다(최상위·step 각각).
-4. **프로젝트 생성**: `create-vite@9.3.4`의 `react-ts` 템플릿으로 만들고, 아래 Structure의 버전으로 맞춘다. 템플릿의 예제 코드(카운터, 로고)는 지운다.
+4. **프로젝트 생성**: `create-vite@9.3.4 --template react-ts --eslint`로 만들고(기본 린터가 oxlint라 `--eslint` 필요), 아래 Structure의 버전으로 맞춘다. 템플릿의 예제 코드(카운터, 로고)는 지운다.
 
 ## S — Structure
 
@@ -71,7 +71,7 @@ Trace
 | `web/index.html` | `<html lang="ko">`, `<title>LangGraph 공유 State 시각화</title>` |
 | `web/vite.config.ts` | 플러그인 `react()`, `tailwindcss()`. `test: { environment: "jsdom" }`. `base`는 설정하지 않음(OPSW-009 담당) |
 | `web/tsconfig.json`, `web/tsconfig.app.json`, `web/tsconfig.node.json` | 템플릿 기준, `strict: true`, `resolveJsonModule: true`, `types`에 `vitest/globals` 불필요(명시적 import 사용) |
-| `web/eslint.config.js` | 템플릿의 flat config(js recommended, typescript-eslint recommended, react-hooks, react-refresh) + 마지막에 `eslint-config-prettier`. `dist` 무시 |
+| `web/eslint.config.js` | `create-vite --eslint` 옵션이 만드는 flat config(js recommended, typescript-eslint recommended, react-hooks, react-refresh) + 마지막에 `eslint-config-prettier`. `dist` 무시. (create-vite 9.3.4 react-ts 템플릿의 기본 린터는 oxlint이므로 `--eslint`로 생성) |
 | `web/.prettierrc.json` | `{}` (Prettier 기본값) |
 | `web/.prettierignore` | `dist`, `node_modules`, `package-lock.json`, `public/traces` (trace JSON은 추출기 출력 그대로 둠) |
 | `web/src/main.tsx` | `App` 렌더링, `index.css` import |
@@ -140,7 +140,7 @@ Trace
 2. **trace 타입과 샘플** — `web/src/trace.ts` 작성, `web/public/traces/s1.json` 복사. 테스트 `trace.test.ts`:
    - `trace keys match schema required`: `Object.keys(TRACE_KEYS).sort()`가 스키마 `required`를 정렬한 것과 같음
    - `step keys match schema required`: `Object.keys(STEP_KEYS).sort()`가 스키마 `properties.steps.items.required`를 정렬한 것과 같음
-   - `sample trace is usable as Trace`: `s1.json`을 `Trace`로 받아 `id === "s1"`, `steps.length === 3`, `steps[0].activeNodes` 가 `["researcher"]`
+   - `sample trace is usable as Trace`: `s1.json`을 `?raw` 문자열로 불러와 `JSON.parse`한 값을 `Trace`로 받아 `id === "s1"`, `steps.length === 3`, `steps[0].activeNodes` 가 `["researcher"]`. (JSON 직접 import는 TypeScript가 배열 원소에 `writer?: undefined` 같은 필드를 추론해 `Trace`에 대입되지 않으므로 쓰지 않는다. 앱이 fetch로 받는 방식과 같다)
    - 스키마는 테스트에서만 `../../trace_schema/trace.schema.json`으로 import한다
    - 완료 확인: `npm --prefix web test` → 위 3개 포함 전부 통과 / `git diff --no-index trace_schema/examples/s1.sample.json web/public/traces/s1.json` → 출력 없음
 3. **trace 불러오기** — `web/src/loadTraces.ts`. 테스트 `loadTraces.test.ts` (가짜 `fetchFn` 주입):
@@ -150,7 +150,7 @@ Trace
    - `uses base url`: `baseUrl = "/opsw-team/"`이면 `"/opsw-team/traces/s1.json"`을 요청
    - `returns empty when nothing loads`: 모두 실패하면 `[]`
    - 완료 확인: `npm --prefix web test` → 위 5개 포함 전부 통과
-4. **대시보드와 시나리오 선택** — `App.tsx`와 패널 4개. 패널은 `aria-label` 영역 + 영역 이름 + "OPSW-00N에서 구현" 안내 문구만. `App`은 마운트 시 `loadTraces()`를 부르고, 불러오는 동안 "시나리오를 불러오는 중…", 결과가 비면 "불러온 시나리오가 없습니다. web/public/traces/를 확인하세요."를 보여준다. 첫 시나리오를 기본 선택. 테스트 `App.test.tsx` (`loadTraces`는 `vi.mock`으로 두 개의 가짜 trace를 돌려줌):
+4. **대시보드와 시나리오 선택** — `App.tsx`와 패널 4개. 패널은 `aria-label` 영역 + 영역 이름 + "OPSW-00N에서 구현" 안내 문구 + props에서 계산한 요약 한 줄(예: GraphPanel "노드 N개 · 단계 N", TimelinePanel "단계 N / M"). 요약 줄은 받은 props를 실제로 써서 `noUnusedParameters`·no-unused-vars 오류를 피하기 위한 것이며, 각 패널 담당 기능에서 교체한다. `App`은 마운트 시 `loadTraces()`를 부르고, 불러오는 동안 "시나리오를 불러오는 중…", 결과가 비면 "불러온 시나리오가 없습니다. web/public/traces/를 확인하세요."를 보여준다. 첫 시나리오를 기본 선택. 테스트 `App.test.tsx` (`loadTraces`는 `vi.mock`으로 두 개의 가짜 trace를 돌려줌):
    - `shows four dashboard regions`: `getByRole("region", { name })`로 "그래프", "State", "코드", "타임라인"이 모두 있음
    - `lists scenarios in dropdown`: `combobox`("시나리오")의 옵션 텍스트가 두 trace의 `title` 순서와 같음
    - `shows title and concept of selected scenario`: 처음엔 첫 trace의 title·concept, 두 번째를 고르면 두 번째의 title·concept
@@ -184,3 +184,4 @@ Trace
 ## 변경 이력
 
 - 2026-11-21 최초 작성
+- 2026-11-21 sync: O2 샘플 테스트를 `?raw` + `JSON.parse` 방식으로, R6 확인 방법 정정 / O4 패널 자리 표시에 props 요약 줄 추가 / ESLint 설정은 `create-vite --eslint`로 생성(템플릿 기본은 oxlint)
