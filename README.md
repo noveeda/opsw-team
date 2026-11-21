@@ -68,11 +68,108 @@ opsw-team/
 └─ .github/               # PR · Issue 템플릿, CI
 ```
 
-## 시작하기
+## 프로젝트 셋업
 
-```bash
-uv sync           # Python 환경 (Python 3.11 이상, uv 필요)
-uv run pytest     # 테스트
+처음 한 번만 하면 됩니다. 명령은 **Windows(PowerShell)** 기준이고, macOS/Linux 명령은 따로 적었습니다.
+
+### 1. 필요한 프로그램 설치
+
+| 프로그램 | 용도 | 확인 명령 → 기대 결과 |
+|---|---|---|
+| Git | 형상관리 | `git --version` → `git version 2.x` |
+| VS Code | 편집기 | `code --version` → 버전 출력 |
+| uv | Python 환경·패키지 관리 (Python도 자동 설치) | `uv --version` → `uv 0.x` |
+| Node.js 24 | 웹 개발 (OPSW-002 이후) | `node -v` → `v24.x` |
+| GitHub CLI | PR·Issue 작업 (선택이지만 권장) | `gh --version` → `gh version 2.x` |
+| Claude Code 또는 Codex | AI 개발 도구 (본인이 쓰는 것 하나) | `claude --version` 또는 `codex --version` → 버전 출력 |
+
+**Windows (PowerShell)**
+
+```powershell
+winget install -e --id Git.Git
+winget install -e --id Microsoft.VisualStudioCode
+winget install -e --id astral-sh.uv
+winget install -e --id OpenJS.NodeJS.24
+winget install -e --id GitHub.cli
 ```
 
-웹 실행 방법은 OPSW-002(웹 앱 뼈대) 완료 후 추가합니다.
+**macOS (Homebrew)**
+
+```bash
+brew install git uv node@24 gh
+brew install --cask visual-studio-code
+```
+
+설치 후 **터미널을 새로 열어야** 명령을 찾을 수 있습니다.
+
+Node는 CI와 같은 **24 버전**을 씁니다. "LTS" 패키지는 26 이상이 설치될 수 있으니 위의 24 전용 패키지를 쓰세요. Python은 따로 설치하지 않아도 됩니다. 아래 `uv sync`가 필요한 버전(3.11 이상)을 알아서 받아 옵니다.
+
+**AI 도구 (본인이 쓰는 것만)**
+
+```bash
+# Claude Code
+npm install -g @anthropic-ai/claude-code
+claude            # 처음 실행 시 브라우저로 로그인
+
+# Codex
+npm install -g @openai/codex
+codex             # 처음 실행 시 ChatGPT 계정으로 로그인
+```
+
+### 2. 레포 접근 권한과 GitHub 로그인
+
+1. 비공개 레포입니다. 이메일이나 GitHub 알림으로 온 **collaborator 초대를 먼저 수락**합니다.
+2. GitHub CLI로 로그인합니다. `git push`도 이 로그인을 사용합니다.
+
+```bash
+gh auth login     # GitHub.com → HTTPS → 브라우저로 로그인
+gh auth status    # "Logged in to github.com" 이 보이면 성공
+```
+
+3. 커밋에 표시될 이름과 이메일을 설정합니다 (이미 했다면 건너뜀).
+
+```bash
+git config --global user.name "본인 이름"
+git config --global user.email "GitHub에 등록된 이메일"
+```
+
+### 3. 레포 받기와 Python 환경
+
+```bash
+git clone https://github.com/noveeda/opsw-team.git
+cd opsw-team
+uv sync           # .venv 생성 + 의존성 설치
+uv run pytest     # 마지막 줄이 "N passed"이고 failed가 없으면 성공
+```
+
+### 4. VS Code 설정
+
+1. `code .`으로 레포 폴더를 엽니다.
+2. 오른쪽 아래 **"권장 확장을 설치하시겠습니까?"** 알림에서 **모두 설치**를 누릅니다. 알림을 놓쳤다면 확장 탭에서 `@recommended`를 검색합니다.
+3. `Ctrl+Shift+P` → **Python: Select Interpreter** → `.venv` 안의 Python을 고릅니다.
+
+저장할 때 자동 포맷, UTF-8, LF 줄바꿈은 레포의 `.vscode/settings.json`, `.editorconfig`가 맞춰 줍니다. 따로 설정할 필요가 없습니다.
+
+### 5. AI 도구가 팀 규칙을 읽는지 확인
+
+레포 폴더에서 본인 도구로 아래 질문을 보냅니다. 두 도구 모두 `AGENTS.md`의 팀 규칙을 읽습니다.
+
+```bash
+claude -p "이 프로젝트에서 REASONS Canvas 파일은 어느 폴더에 저장해? 폴더 경로만 한 줄로 답해."
+codex exec "이 프로젝트에서 REASONS Canvas 파일은 어느 폴더에 저장해? 폴더 경로만 한 줄로 답해."
+```
+
+답에 `spdd/prompt/`가 나오면 성공입니다. 다른 답이 나오면 레포 루트에서 실행했는지 확인하세요.
+
+### 6. 웹 실행
+
+OPSW-002(웹 앱 뼈대)가 머지된 뒤 이 자리에 추가합니다.
+
+### 셋업 확인 체크리스트
+
+- [ ] `gh auth status` → `Logged in to github.com`
+- [ ] `uv run pytest` → 마지막 줄이 `N passed`, `failed` 없음
+- [ ] VS Code 확장 탭 `@recommended` → 모두 설치됨
+- [ ] AI 도구에 위 질문 → `spdd/prompt/`
+
+셋업이 끝나면 [CONTRIBUTING.md](CONTRIBUTING.md)를 읽고 자기 담당 Issue에서 시작합니다.
