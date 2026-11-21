@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **2026-11-21 정정:** 팀 AI 도구는 Claude Code와 Codex 두 가지로 확정됐다. 이 계획에 남은 Gemini CLI 관련 항목(`.gemini/settings.json`, Task 3의 `gemini -p` 확인)은 실행 당시 기록이며, 이후 `GEMINI.md`·`.gemini/`는 삭제했다.
+
 **Goal:** 세 명이 서로 다른 AI 도구(Claude Code / Codex / Gemini CLI)로 SPDD 방식의 기능 개발을 바로 시작할 수 있도록 레포의 공통 규칙, SPDD 커맨드·템플릿, trace JSON 계약, 기능별 요구사항, 협업 장치(PR·Issue 템플릿, CI)를 갖춘다.
 
 **Architecture:** 이 계획은 설계 문서 §7의 **1일차 A 담당 작업**만 다룬다. 이후 기능(OPSW-002~009)은 이 계획으로 구현하지 않는다. 각 담당자가 여기서 만든 `requirements/` 문서를 입력으로 `spdd-analysis → spdd-reasons-canvas → spdd-generate` 과정을 거쳐 구현한다. 규칙 원본은 `AGENTS.md` 하나이고, Python과 웹 사이의 유일한 인터페이스는 `trace_schema/trace.schema.json`과 그 검증기다.

@@ -1,7 +1,7 @@
 # LangGraph 공유 State 시각화 데모 — 설계 문서
 
 - 작성일: 2026-11-19
-- 상태: 초안 (팀 승인 대기)
+- 상태: 승인됨 (2026-11-19). 2026-11-21 정정: 팀 AI 도구는 Claude Code와 Codex 두 가지 (Gemini CLI 제외)
 - 표기: **[결정]** = 사용자가 대화에서 정한 것, **[제안]** = 설계자(Claude)가 정한 것으로 팀이 바꿀 수 있음
 
 ---
@@ -21,7 +21,7 @@ LangGraph/LangChain으로 연결된 여러 에이전트가 협업하는 흐름�
 부차 목적(과제 요건) [결정]
 - 오픈소스 5개 이상 사용
 - VS Code + Git으로 형상관리·협업
-- 팀원 3명이 **서로 다른 AI 도구**(Claude Code, Codex, Gemini CLI)를 써도 일관된 결과물이 나오도록 **SPDD(Structured-Prompt-Driven Development)** 로 개발
+- 팀원 3명이 **서로 다른 AI 도구**(Claude Code, Codex)를 써도 일관된 결과물이 나오도록 **SPDD(Structured-Prompt-Driven Development)** 로 개발
 
 ## 2. 목표 / 비목표 / 반목표
 
@@ -48,7 +48,7 @@ LangGraph/LangChain으로 연결된 여러 에이전트가 협업하는 흐름�
 - 기간 1주(7일), 인원 3명 [결정]
 - 오픈소스 5개 이상 [결정]
 - VS Code + Git(GitHub) [결정]
-- AI 도구: 본인 Claude Code, 팀원 2명 Codex / Gemini CLI [결정]
+- AI 도구: Claude Code, Codex 두 가지 [결정, 2026-11-21 정정]
 - 개발 방법론: SPDD [결정]
 
 ## 4. 접근 방식 (Approaches)
@@ -105,7 +105,7 @@ LangGraph/LangChain으로 연결된 여러 에이전트가 협업하는 흐름�
 - 대신 타임라인 바로 위에 **단계별 한 줄 캡션**을 둔다. 사이트만 보고도 이해되어야 하기 때문이다. 캡션은 그 단계에서 무엇을 읽고 무엇을 썼는지, 왜 그쪽으로 갔는지를 한 문장으로 말한다. [결정: 혼자서 이해 / 형태는 제안]
 - 시나리오를 처음 열면 `concept` 한 줄(이 시나리오에서 배울 개념)을 다이어그램 위에 보여준다. [제안]
 
-### 5.3 SPDD를 3개 AI 도구에서 공통으로 쓰기 [결정: SPDD 사용 / 구조는 제안]
+### 5.3 SPDD를 두 AI 도구(Claude Code, Codex)에서 공통으로 쓰기 [결정: SPDD 사용 / 구조는 제안]
 
 SPDD 원문: Thoughtworks, "Structured-Prompt-Driven Development (SPDD)", https://martinfowler.com/articles/structured-prompt-driven/
 
@@ -113,15 +113,13 @@ SPDD 원문: Thoughtworks, "Structured-Prompt-Driven Development (SPDD)", https:
 
 | 파일 | 역할 | 읽는 도구 |
 |---|---|---|
-| `AGENTS.md` | 공통 규칙 원본(기술 스택, 폴더 구조, 코딩 규칙, SPDD 절차, 커맨드 호출 규칙) | Codex(기본), Gemini(설정), Claude(import) |
+| `AGENTS.md` | 공통 규칙 원본(기술 스택, 폴더 구조, 코딩 규칙, SPDD 절차, 커맨드 호출 규칙) | Codex(기본), Claude(import) |
 | `CLAUDE.md` | 한 줄 `@AGENTS.md` | Claude Code |
-| `.gemini/settings.json` | `{"context": {"fileName": ["AGENTS.md"]}}` | Gemini CLI |
-| `GEMINI.md` | 한 줄 `@AGENTS.md` (설정을 무시하는 Gemini CLI 버전 대비) | Gemini CLI |
 | `spdd/commands/spdd-*.md` | SPDD 커맨드 프롬프트 원본(평범한 마크다운) | 모든 도구 |
 
 **커맨드 호출 규칙**(AGENTS.md에 명시): 사용자가 `spdd-analysis <대상>`처럼 말하면 AI는 `spdd/commands/spdd-analysis.md`를 읽고 그 지시를 따른다. 어떤 도구에서든 같은 문장으로 동작한다.
 
-도구별 네이티브 단축 명령(Claude `.claude/commands/`, Gemini `.gemini/commands/*.toml`, Codex `.agents/skills/`)은 원본을 가리키는 얇은 래퍼로만 둔다. 만들지 여부는 빌더 재량이다(§6).
+도구별 네이티브 단축 명령(Claude `.claude/commands/`, Codex `.agents/skills/`)은 원본을 가리키는 얇은 래퍼로만 둔다. 만들지 여부는 빌더 재량이다(§6).
 
 **SPDD 커맨드 (이 프로젝트에 맞게 조정)** [제안]
 
@@ -146,7 +144,7 @@ SPDD 원문: Thoughtworks, "Structured-Prompt-Driven Development (SPDD)", https:
 ### 5.4 형상관리·협업 (VS Code + Git) [제안]
 
 **채점 기준** [결정]: 오픈소스 5개 이상 사용 여부, 협업이 어떻게 이뤄졌는지. AI 도구 사용 자체는 채점 대상이 아니다.
-→ 협업 과정이 GitHub에 그대로 남도록 한다. SPDD는 채점용이 아니라 **세 도구의 일관성을 위한 팀 내부 방식**이므로, 기능 코드만 Canvas + PR을 거치고 레포 세팅·CI·설정 파일은 일반 PR로 처리한다.
+→ 협업 과정이 GitHub에 그대로 남도록 한다. SPDD는 채점용이 아니라 **AI 도구 간 일관성을 위한 팀 내부 방식**이므로, 기능 코드만 Canvas + PR을 거치고 레포 세팅·CI·설정 파일은 일반 PR로 처리한다.
 
 - 기능마다 GitHub Issue 1개 → 브랜치 → PR(Issue 연결, Canvas 링크) → 팀원 리뷰 → 머지. 보고서에서 이 기록을 협업 근거로 쓴다.
 - GitHub 원격 레포 1개, `main`은 항상 빌드되는 상태로 유지
@@ -178,7 +176,7 @@ SPDD 원문: Thoughtworks, "Structured-Prompt-Driven Development (SPDD)", https:
 
 ```
 opsw-team/
-├─ AGENTS.md / CLAUDE.md / .gemini/settings.json
+├─ AGENTS.md / CLAUDE.md
 ├─ requirements/              # 기능별 요구사항(유저 스토리 + 인수 조건)
 ├─ spdd/
 │  ├─ commands/               # spdd-*.md 커맨드 원본
@@ -238,7 +236,7 @@ opsw-team/
 
 ## 7. 1주 일정과 역할 [제안]
 
-팀원을 A(본인, Claude Code), B(Codex), C(Gemini CLI)로 표기한다. 실제 배정은 팀이 정한다.
+팀원을 A(본인, Claude Code), B(Codex), C(Claude Code 또는 Codex)로 표기한다. 실제 배정은 팀이 정한다.
 
 | 일차 | A | B | C |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # AGENTS.md — 팀 공통 규칙
 
-이 파일은 Claude Code, Codex, Gemini CLI가 모두 읽는 **유일한 규칙 원본**이다. 규칙을 바꾸려면 이 파일만 고친다.
+이 파일은 Claude Code와 Codex가 함께 읽는 **유일한 규칙 원본**이다. 규칙을 바꾸려면 이 파일만 고친다.
 
 ## 1. 프로젝트
 
@@ -32,7 +32,7 @@ LangGraph의 **공유 State**를 중심으로, 여러 에이전트가 협업하�
 ## 4. 폴더 구조
 
 ```
-AGENTS.md / CLAUDE.md / GEMINI.md / .gemini/settings.json   # AI 도구 공통 규칙
+AGENTS.md / CLAUDE.md   # AI 도구 공통 규칙 (Codex는 AGENTS.md, Claude Code는 CLAUDE.md → @AGENTS.md)
 requirements/        # 기능별 요구사항 (OPSW-NNN-*.md)
 spdd/
   commands/          # SPDD 커맨드 원본 (spdd-*.md)

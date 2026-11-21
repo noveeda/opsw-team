@@ -1,6 +1,6 @@
 # OPSW-002 웹 앱 뼈대
 
-담당: C (Gemini CLI)
+담당: C (Claude Code 또는 Codex)
 일정: 1~2일차
 
 ## 유저 스토리
