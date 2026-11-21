@@ -1,6 +1,6 @@
 # OPSW-009 GitHub Pages 배포
 
-담당: A (Claude Code)
+담당: A · @noveeda (Claude Code)
 일정: 6일차
 
 ## 유저 스토리

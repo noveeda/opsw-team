@@ -1,6 +1,6 @@
 # OPSW-003 trace 추출기 + 시나리오 1
 
-담당: B (Codex)
+담당: B · @leesoochan85 (Codex)
 일정: 1~3일차
 
 ## 유저 스토리

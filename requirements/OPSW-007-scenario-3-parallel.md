@@ -1,6 +1,6 @@
 # OPSW-007 시나리오 3: 여행 계획 (병렬 실행 + reducer)
 
-담당: B (Codex)
+담당: B · @leesoochan85 (Codex)
 일정: 4~5일차
 
 ## 유저 스토리

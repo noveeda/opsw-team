@@ -236,14 +236,19 @@ opsw-team/
 
 ## 7. 1주 일정과 역할 [제안]
 
-팀원을 A(본인, Claude Code), B(Codex), C(Claude Code 또는 Codex)로 표기한다. 실제 배정은 팀이 정한다.
+팀원 배정 (2026-11-21 확정, 저장소 협업자 기준):
+
+- **A** = @noveeda (Claude Code)
+- **B** = @leesoochan85 (Codex)
+- **C** = @Joo0201 (Claude Code 또는 Codex)
 
 | 일차 | A | B | C |
 |---|---|---|---|
-| 1 | 레포 세팅: AGENTS.md, SPDD 커맨드·템플릿, VS Code 설정, CI 뼈대, **trace JSON 스키마 확정** (세 명 함께 리뷰) | Python 환경, `export_trace.py` 분석·Canvas | Vite 앱 뼈대 분석·Canvas |
-| 2–3 | 타임라인 + 재생 상태 + 코드 패널 | trace 추출기 + 시나리오 1 | 그래프 뷰(React Flow + dagre) + State 패널(diff 강조) |
-| 4–5 | 시나리오 2 | 시나리오 3 (병렬·reducer) | 시나리오 4 (루프) |
-| 6 | 통합, GitHub Pages 배포 | 교차 리뷰(`spdd-code-review`), 버그 수정 | 교차 리뷰, 버그 수정 |
+| 1 | 레포 세팅(OPSW-001, 완료), **trace JSON 스키마 확정** (세 명 함께 리뷰), 웹 앱 뼈대 분석·Canvas (OPSW-002) | Python 환경, trace 추출기 분석·Canvas (OPSW-003) | 그래프 뷰·State 패널 분석·Canvas (OPSW-004) |
+| 1–2 | 웹 앱 뼈대 (OPSW-002) | ↓ | ↓ |
+| 2–3 | 타임라인 + 재생 상태 + 코드 패널 (OPSW-005) | trace 추출기 + 시나리오 1 (OPSW-003) | 그래프 뷰(React Flow + dagre) + State 패널(diff 강조) (OPSW-004) |
+| 4–5 | 시나리오 4 — 루프 (OPSW-008) | 시나리오 3 — 병렬·reducer (OPSW-007) | 시나리오 2 — 라우팅 (OPSW-006) |
+| 6 | 통합, GitHub Pages 배포 (OPSW-009) | 교차 리뷰(`spdd-code-review`), 버그 수정 | 교차 리뷰, 버그 수정 |
 | 7 | 보고서·발표 자료(사용 오픈소스, SPDD 과정, AI 도구 협업 방식) | ← 함께 | ← 함께 |
 
 - 1일차 스키마 확정 전에는 웹과 Python이 각자 진행하지 못한다. 그래서 스키마를 **가장 먼저** 정한다.

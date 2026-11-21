@@ -1,6 +1,6 @@
 # OPSW-006 시나리오 2: 고객 문의 처리 (조건부 라우팅)
 
-담당: A (Claude Code)
+담당: C · @Joo0201 (Claude Code 또는 Codex)
 일정: 4~5일차
 
 ## 유저 스토리
