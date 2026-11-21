@@ -1,6 +1,6 @@
 # OPSW-005 타임라인·재생·코드 패널·캡션
 
-담당: A (Claude Code)
+담당: A · @noveeda (Claude Code)
 일정: 2~3일차
 
 ## 유저 스토리

@@ -1,6 +1,6 @@
 # OPSW-004 그래프 뷰 + State 패널
 
-담당: C (Claude Code 또는 Codex)
+담당: C · @Joo0201 (Claude Code 또는 Codex)
 일정: 2~3일차
 
 ## 유저 스토리
