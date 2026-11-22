@@ -71,3 +71,52 @@ CI(GitHub Actions)도 PR마다 같은 검사를 돌립니다. 빨간불이면 �
 - 웹 담당은 추출기를 기다리지 말고 `trace_schema/examples/s1.sample.json`으로 먼저 개발합니다.
 - 일정이 밀리면 OPSW-008(시나리오 4)부터 뺍니다.
 - OPSW-006·008 담당: 조건부 엣지 라벨은 LangGraph `path_map`의 키를 노드 이름과 다르게 지정해야 표시됩니다.
+
+## 8. PR 리뷰하는 법
+
+리뷰어로 지정되면 GitHub 알림이 옵니다. **하루 안에** 리뷰해 주세요. 리뷰의 목적은 버그 찾기보다 **"Canvas에 약속한 대로 만들었는가"**와 **"다른 사람 작업과의 약속을 깨지 않았는가"**를 확인하는 것입니다. 보통 15~20분이면 충분합니다.
+
+### 순서
+
+1. **PR 본문 읽기**: 관련 Issue(`Closes #N`), Canvas 경로, 변경 요약, "Canvas와 다르게 한 것"
+2. **Canvas 읽기** (`spdd/prompt/…md`, PR의 **Files changed** 탭에 있음)
+   - **R — Requirements**: 이 PR이 끝내야 하는 인수 조건
+   - **S — Structure**: 만들거나 고친다고 한 파일 목록
+   - **S — Safeguards**: 절대 어기면 안 되는 것
+3. **코드 보기**: Files changed 탭에서 Structure에 적힌 파일 위주로 봅니다
+4. **직접 실행** (레포 루트)
+   ```bash
+   gh pr checkout <PR 번호>        # PR 브랜치로 이동
+   # PR 본문 체크리스트에 적힌 검증 명령을 그대로 실행
+   git switch main                  # 끝나면 돌아오기
+   ```
+5. **(선택) AI 리뷰**: AI 도구에 `spdd-code-review <Canvas 경로>` 입력 → 결론과 지적 사항 참고
+6. **리뷰 남기기**: Files changed 탭 오른쪽 위 **Review changes**
+   - 문제 없음 → **Approve** + 무엇을 확인했는지 한두 줄 (예: "인수 조건 5개 테스트 확인, 로컬 실행 확인")
+   - 고칠 점 있음 → 해당 줄 왼쪽 **+**로 코멘트 → **Request changes**
+
+### 확인할 것
+
+- [ ] **CI**: Checks 탭에서 `python`, `web` 둘 다 초록. 웹을 바꾼 PR이면 `web`의 Install · Test · Build가 `skipped`가 아님
+- [ ] **체크리스트**: PR 본문에서 `[x]`로 체크된 항목이 실제로 맞음 (직접 실행해 본 결과와 같음)
+- [ ] **인수 조건**: Canvas R의 항목마다 구현과 테스트가 있음
+- [ ] **범위**: Canvas Structure에 없는 파일·의존성이 추가되지 않음
+- [ ] **약속**: trace 형식(`trace_schema/`), 패널 props, 시나리오 파일 형식처럼 다른 작업이 기대는 것이 바뀌지 않음. 바뀌었다면 해당 담당자가 알고 있음
+- [ ] **이해**: 읽고 이해가 안 되는 코드가 없음. 있으면 질문 코멘트 (질문도 좋은 리뷰입니다)
+
+### 안 봐도 되는 것
+
+- `package-lock.json`, `uv.lock` 같은 잠금 파일
+- 들여쓰기·따옴표 같은 포맷 (Prettier와 CI가 검사)
+- trace JSON 내용 하나하나 (검증기와 CI가 검사)
+
+### 코멘트 쓰는 법
+
+- 앞에 **[필수]** 또는 **[제안]**을 붙입니다. [필수]만 머지 전에 고치고, [제안]은 작성자가 판단합니다
+- 이유를 함께 씁니다. 예: "[필수] `/traces/s1.json` 절대 경로는 배포 시 깨짐 (Canvas Safeguards). `BASE_URL`을 써 주세요"
+
+### PR 작성자는
+
+- 코멘트마다 답을 답니다 (고쳤으면 커밋 해시, 안 고치면 이유)
+- 다 고쳤으면 PR 오른쪽 Reviewers의 🔄 버튼으로 다시 리뷰를 요청합니다
+- Canvas와 다르게 고쳤다면 `spdd-sync <Canvas 경로>`로 Canvas에 반영합니다
