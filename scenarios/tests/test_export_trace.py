@@ -1,3 +1,6 @@
+import json
+import subprocess
+import sys
 from operator import add
 from pathlib import Path
 from types import ModuleType
@@ -6,6 +9,8 @@ from typing import Annotated, NotRequired, TypedDict
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class NoWriteState(TypedDict):
@@ -174,3 +179,62 @@ def test_caption_count_must_equal_step_count(monkeypatch, captions):
 
     with pytest.raises(ValueError, match="캡션"):
         build_trace(s1_blog)
+
+
+def test_export_cli_writes_trace(tmp_path):
+    from scenarios import s1_blog
+
+    output_dir = tmp_path / "web" / "public" / "traces"
+    result = subprocess.run(
+        [sys.executable, "-X", "utf8", "-m", "scenarios.export_trace", "scenarios.s1_blog",
+         "--output-dir", str(output_dir)],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    assert result.returncode == 0, result.stderr
+    path = output_dir / "s1.json"
+    trace = json.loads(path.read_text(encoding="utf-8"))
+    assert trace["id"] == "s1"
+    assert trace["initialState"] == s1_blog.INITIAL_STATE
+    assert [step["activeNodes"] for step in trace["steps"]] == [["researcher"], ["writer"], ["reviewer"]]
+
+    validation = subprocess.run(
+        [sys.executable, "-X", "utf8", "-m", "trace_schema.validate", str(path)],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    assert validation.returncode == 0, validation.stdout + validation.stderr
+
+
+def test_export_is_byte_deterministic(tmp_path):
+    from scenarios import s1_blog
+    from scenarios.export_trace import export_trace
+
+    parallel = scenario_module(
+        "s3",
+        build_parallel_graph,
+        {"flight": ("항공", flight), "food": ("식사", food), "hotel": ("숙소", hotel),
+         "gather": ("취합", gather)},
+        ["세 노드가 동시에 반환합니다.", "취합 노드가 결과를 읽습니다."],
+    )
+    for scenario in (s1_blog, parallel):
+        path = export_trace(scenario, output_dir=tmp_path)
+        first = path.read_bytes()
+        assert export_trace(scenario, output_dir=tmp_path).read_bytes() == first
+        assert b"\r" not in first and first.endswith(b"\n")
+        assert scenario.TITLE in first.decode("utf-8")
+
+    committed = ROOT / "web" / "public" / "traces" / "s1.json"
+    assert committed.read_bytes() == (tmp_path / "s1.json").read_bytes()
+
+
+def test_invalid_trace_keeps_existing_file(monkeypatch, tmp_path):
+    from scenarios import s1_blog
+    from scenarios.export_trace import export_trace
+
+    path = export_trace(s1_blog, output_dir=tmp_path)
+    original = path.read_bytes()
+    monkeypatch.setattr(s1_blog, "CONCEPT", "")
+
+    with pytest.raises(ValueError, match="concept"):
+        export_trace(s1_blog, output_dir=tmp_path)
+
+    assert path.read_bytes() == original

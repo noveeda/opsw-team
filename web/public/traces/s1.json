@@ -1,9 +1,37 @@
 {
-  "id": "s1",
-  "title": "블로그 글 작성",
-  "concept": "StateGraph, 노드, 엣지, 노드는 State의 일부만 반환해 갱신",
+  "concept": "StateGraph, 노드, 엣지, 공유 State의 부분 갱신",
   "graph": {
+    "edges": [
+      {
+        "conditional": false,
+        "label": null,
+        "source": "__start__",
+        "target": "researcher"
+      },
+      {
+        "conditional": false,
+        "label": null,
+        "source": "researcher",
+        "target": "writer"
+      },
+      {
+        "conditional": false,
+        "label": null,
+        "source": "reviewer",
+        "target": "__end__"
+      },
+      {
+        "conditional": false,
+        "label": null,
+        "source": "writer",
+        "target": "reviewer"
+      }
+    ],
     "nodes": [
+      {
+        "id": "__end__",
+        "label": "END"
+      },
       {
         "id": "__start__",
         "label": "START"
@@ -13,130 +41,102 @@
         "label": "리서처"
       },
       {
-        "id": "writer",
-        "label": "작가"
-      },
-      {
         "id": "reviewer",
         "label": "검토자"
       },
       {
-        "id": "__end__",
-        "label": "END"
-      }
-    ],
-    "edges": [
-      {
-        "source": "__start__",
-        "target": "researcher",
-        "conditional": false,
-        "label": null
-      },
-      {
-        "source": "researcher",
-        "target": "writer",
-        "conditional": false,
-        "label": null
-      },
-      {
-        "source": "writer",
-        "target": "reviewer",
-        "conditional": false,
-        "label": null
-      },
-      {
-        "source": "reviewer",
-        "target": "__end__",
-        "conditional": false,
-        "label": null
+        "id": "writer",
+        "label": "작가"
       }
     ]
   },
-  "source": "from typing import TypedDict\n\nfrom langgraph.graph import END, START, StateGraph\n\n\nclass BlogState(TypedDict, total=False):\n    topic: str\n    notes: list[str]\n    draft: str\n    review: str\n\n\ndef researcher(state: BlogState) -> dict:\n    notes = llm.invoke(f\"{state['topic']} 핵심 3가지\")\n    return {\"notes\": notes}\n\n\ndef writer(state: BlogState) -> dict:\n    draft = llm.invoke(f\"이 메모로 글 초안: {state['notes']}\")\n    return {\"draft\": draft}\n\n\ndef reviewer(state: BlogState) -> dict:\n    review = llm.invoke(f\"이 초안을 검토: {state['draft']}\")\n    return {\"review\": review}\n\n\nbuilder = StateGraph(BlogState)\nbuilder.add_node(\"researcher\", researcher)\nbuilder.add_node(\"writer\", writer)\nbuilder.add_node(\"reviewer\", reviewer)\nbuilder.add_edge(START, \"researcher\")\nbuilder.add_edge(\"researcher\", \"writer\")\nbuilder.add_edge(\"writer\", \"reviewer\")\nbuilder.add_edge(\"reviewer\", END)\ngraph = builder.compile()\n",
-  "nodeCode": {
-    "researcher": {
-      "startLine": 13,
-      "endLine": 15
-    },
-    "writer": {
-      "startLine": 18,
-      "endLine": 20
-    },
-    "reviewer": {
-      "startLine": 23,
-      "endLine": 25
-    }
-  },
+  "id": "s1",
   "initialState": {
     "topic": "LangGraph 입문"
   },
+  "nodeCode": {
+    "researcher": {
+      "endLine": 38,
+      "startLine": 31
+    },
+    "reviewer": {
+      "endLine": 56,
+      "startLine": 51
+    },
+    "writer": {
+      "endLine": 48,
+      "startLine": 41
+    }
+  },
+  "source": "\"\"\"리서처, 작가, 검토자가 공유 State에서 블로그 글을 완성한다.\"\"\"\n\nfrom typing import NotRequired, TypedDict, cast\n\nfrom langchain_core.language_models.fake_chat_models import FakeListChatModel\nfrom langgraph.graph import END, START, StateGraph\n\nID = \"s1\"\nTITLE = \"블로그 글 작성\"\nCONCEPT = \"StateGraph, 노드, 엣지, 공유 State의 부분 갱신\"\nINITIAL_STATE = {\"topic\": \"LangGraph 입문\"}\nCAPTIONS = [\n    \"리서처는 주제(topic)를 읽고 조사 메모(notes)를 남깁니다.\",\n    \"작가는 공유 State의 조사 메모(notes)를 읽고 초안(draft)을 씁니다.\",\n    \"검토자는 초안(draft)을 읽고 피드백(feedback)을 추가합니다.\",\n]\n\n\nclass BlogState(TypedDict):\n    topic: str\n    notes: NotRequired[list[str]]\n    draft: NotRequired[str]\n    feedback: NotRequired[str]\n\n\ndef _fixed_reply(prompt: str, response: str) -> str:\n    model = FakeListChatModel(responses=[response])\n    return cast(str, model.invoke(prompt).content)\n\n\ndef researcher(state: BlogState) -> dict[str, list[str]]:\n    reply = _fixed_reply(\n        f\"{state['topic']}의 핵심을 세 줄로 조사해 주세요.\",\n        \"LangGraph는 노드와 엣지로 실행 흐름을 정의합니다.\\n\"\n        \"각 노드는 공유 State에서 필요한 값을 읽습니다.\\n\"\n        \"노드는 바꿀 필드만 반환해 State를 갱신합니다.\",\n    )\n    return {\"notes\": reply.splitlines()}\n\n\ndef writer(state: BlogState) -> dict[str, str]:\n    notes = \"\\n\".join(state[\"notes\"])\n    draft = _fixed_reply(\n        f\"다음 조사 메모로 블로그 초안을 써 주세요.\\n{notes}\",\n        \"LangGraph에서는 리서처가 남긴 메모를 작가가 공유 State에서 읽습니다. \"\n        \"작가는 초안만 반환하고, 이미 있는 메모는 State에 남습니다.\",\n    )\n    return {\"draft\": draft}\n\n\ndef reviewer(state: BlogState) -> dict[str, str]:\n    feedback = _fixed_reply(\n        f\"다음 초안에서 개선할 점을 한 문장으로 알려 주세요.\\n{state['draft']}\",\n        \"메모와 초안이 State에 함께 남는 예시를 한 줄 추가하면 더 이해하기 쉽습니다.\",\n    )\n    return {\"feedback\": feedback}\n\n\nNODES = {\n    \"researcher\": (\"리서처\", researcher),\n    \"writer\": (\"작가\", writer),\n    \"reviewer\": (\"검토자\", reviewer),\n}\n\n\ndef build_graph() -> StateGraph:\n    graph = StateGraph(BlogState)\n    for node_id, (_, function) in NODES.items():\n        graph.add_node(node_id, function)\n\n    graph.add_edge(START, \"researcher\")\n    graph.add_edge(\"researcher\", \"writer\")\n    graph.add_edge(\"writer\", \"reviewer\")\n    graph.add_edge(\"reviewer\", END)\n    return graph\n",
   "steps": [
     {
-      "index": 0,
       "activeNodes": [
         "researcher"
       ],
-      "caption": "리서처가 State의 topic을 읽고 notes를 추가합니다.",
+      "caption": "리서처는 주제(topic)를 읽고 조사 메모(notes)를 남깁니다.",
+      "index": 0,
+      "state": {
+        "notes": [
+          "LangGraph는 노드와 엣지로 실행 흐름을 정의합니다.",
+          "각 노드는 공유 State에서 필요한 값을 읽습니다.",
+          "노드는 바꿀 필드만 반환해 State를 갱신합니다."
+        ],
+        "topic": "LangGraph 입문"
+      },
       "updates": {
         "researcher": {
           "notes": [
-            "LangGraph는 노드와 엣지로 흐름을 정의한다",
-            "모든 노드는 공유 State를 읽고 쓴다",
-            "노드는 바꿀 필드만 반환한다"
+            "LangGraph는 노드와 엣지로 실행 흐름을 정의합니다.",
+            "각 노드는 공유 State에서 필요한 값을 읽습니다.",
+            "노드는 바꿀 필드만 반환해 State를 갱신합니다."
           ]
         }
-      },
-      "state": {
-        "topic": "LangGraph 입문",
-        "notes": [
-          "LangGraph는 노드와 엣지로 흐름을 정의한다",
-          "모든 노드는 공유 State를 읽고 쓴다",
-          "노드는 바꿀 필드만 반환한다"
-        ]
       }
     },
     {
-      "index": 1,
       "activeNodes": [
         "writer"
       ],
-      "caption": "작가는 리서처와 직접 대화하지 않고, State에 남은 notes를 읽어 draft를 씁니다.",
+      "caption": "작가는 공유 State의 조사 메모(notes)를 읽고 초안(draft)을 씁니다.",
+      "index": 1,
+      "state": {
+        "draft": "LangGraph에서는 리서처가 남긴 메모를 작가가 공유 State에서 읽습니다. 작가는 초안만 반환하고, 이미 있는 메모는 State에 남습니다.",
+        "notes": [
+          "LangGraph는 노드와 엣지로 실행 흐름을 정의합니다.",
+          "각 노드는 공유 State에서 필요한 값을 읽습니다.",
+          "노드는 바꿀 필드만 반환해 State를 갱신합니다."
+        ],
+        "topic": "LangGraph 입문"
+      },
       "updates": {
         "writer": {
-          "draft": "LangGraph에서 에이전트는 서로 직접 대화하지 않고, 공유 State를 통해 이어집니다."
+          "draft": "LangGraph에서는 리서처가 남긴 메모를 작가가 공유 State에서 읽습니다. 작가는 초안만 반환하고, 이미 있는 메모는 State에 남습니다."
         }
-      },
-      "state": {
-        "topic": "LangGraph 입문",
-        "notes": [
-          "LangGraph는 노드와 엣지로 흐름을 정의한다",
-          "모든 노드는 공유 State를 읽고 쓴다",
-          "노드는 바꿀 필드만 반환한다"
-        ],
-        "draft": "LangGraph에서 에이전트는 서로 직접 대화하지 않고, 공유 State를 통해 이어집니다."
       }
     },
     {
-      "index": 2,
       "activeNodes": [
         "reviewer"
       ],
-      "caption": "검토자가 draft를 읽고 review만 반환합니다. 나머지 필드는 그대로 남습니다.",
+      "caption": "검토자는 초안(draft)을 읽고 피드백(feedback)을 추가합니다.",
+      "index": 2,
+      "state": {
+        "draft": "LangGraph에서는 리서처가 남긴 메모를 작가가 공유 State에서 읽습니다. 작가는 초안만 반환하고, 이미 있는 메모는 State에 남습니다.",
+        "feedback": "메모와 초안이 State에 함께 남는 예시를 한 줄 추가하면 더 이해하기 쉽습니다.",
+        "notes": [
+          "LangGraph는 노드와 엣지로 실행 흐름을 정의합니다.",
+          "각 노드는 공유 State에서 필요한 값을 읽습니다.",
+          "노드는 바꿀 필드만 반환해 State를 갱신합니다."
+        ],
+        "topic": "LangGraph 입문"
+      },
       "updates": {
         "reviewer": {
-          "review": "핵심이 잘 드러남. 예시 코드 한 줄을 추가하면 좋겠음."
+          "feedback": "메모와 초안이 State에 함께 남는 예시를 한 줄 추가하면 더 이해하기 쉽습니다."
         }
-      },
-      "state": {
-        "topic": "LangGraph 입문",
-        "notes": [
-          "LangGraph는 노드와 엣지로 흐름을 정의한다",
-          "모든 노드는 공유 State를 읽고 쓴다",
-          "노드는 바꿀 필드만 반환한다"
-        ],
-        "draft": "LangGraph에서 에이전트는 서로 직접 대화하지 않고, 공유 State를 통해 이어집니다.",
-        "review": "핵심이 잘 드러남. 예시 코드 한 줄을 추가하면 좋겠음."
       }
     }
-  ]
+  ],
+  "title": "블로그 글 작성"
 }

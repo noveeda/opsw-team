@@ -1,15 +1,23 @@
 """LangGraph 실행을 웹의 trace 형식으로 변환한다."""
 
-from collections.abc import Collection
+import argparse
+import json
+from collections.abc import Collection, Sequence
 from copy import deepcopy
+from importlib import import_module
 from inspect import getfile, getsourcelines
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from types import ModuleType
 from typing import Any
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START
 from langgraph.graph.state import CompiledStateGraph
+
+from trace_schema.validate import validate_trace
+
+TRACE_DIR = Path(__file__).resolve().parents[1] / "web" / "public" / "traces"
 
 
 def collect_steps(
@@ -90,3 +98,41 @@ def build_trace(scenario: ModuleType) -> dict[str, Any]:
         "initialState": initial_state,
         "steps": steps,
     }
+
+
+def export_trace(scenario: ModuleType, output_dir: Path = TRACE_DIR) -> Path:
+    trace = build_trace(scenario)
+    errors = validate_trace(trace)
+    if errors:
+        raise ValueError(f"{scenario.ID}: trace 검증에 실패했습니다.\n" + "\n".join(errors))
+
+    content = json.dumps(trace, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    path = output_dir / f"{trace['id']}.json"
+    stream = NamedTemporaryFile(
+        mode="w", encoding="utf-8", newline="\n", dir=output_dir, suffix=".tmp", delete=False,
+    )
+    temporary_path = Path(stream.name)
+    try:
+        with stream:
+            stream.write(content)
+        temporary_path.replace(path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+    return path
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="LangGraph 시나리오를 trace JSON으로 저장합니다.")
+    parser.add_argument("scenario", help="시나리오 모듈 이름 (예: scenarios.s1_blog)")
+    parser.add_argument("--output-dir", type=Path, default=TRACE_DIR, help="trace 저장 폴더")
+    args = parser.parse_args(argv)
+
+    try:
+        export_trace(import_module(args.scenario), output_dir=args.output_dir)
+    except (ImportError, OSError, ValueError) as error:
+        parser.error(str(error))
+
+
+if __name__ == "__main__":
+    main()
