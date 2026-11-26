@@ -1,6 +1,9 @@
 from operator import add
+from pathlib import Path
+from types import ModuleType
 from typing import Annotated, NotRequired, TypedDict
 
+import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
@@ -39,6 +42,35 @@ def build_parallel_graph() -> StateGraph:
     graph.add_edge(["hotel", "flight", "food"], "gather")
     graph.add_edge("gather", END)
     return graph
+
+
+def route(state: ParallelState) -> dict:
+    return {}
+
+
+def build_routing_graph() -> StateGraph:
+    graph = StateGraph(ParallelState)
+    graph.add_node("router", route)
+    graph.add_node(flight)
+    graph.add_node(food)
+    graph.add_edge(START, "router")
+    graph.add_conditional_edges("router", lambda state: "항공", {"항공": "flight", "식사": "food"})
+    graph.add_edge("flight", END)
+    graph.add_edge("food", END)
+    return graph
+
+
+def scenario_module(scenario_id, build_graph, nodes, captions) -> ModuleType:
+    scenario = ModuleType(scenario_id)
+    scenario.__file__ = __file__
+    scenario.ID = scenario_id
+    scenario.TITLE = "테스트 시나리오"
+    scenario.CONCEPT = "공유 State"
+    scenario.INITIAL_STATE = {"items": ["initial"]}
+    scenario.CAPTIONS = captions
+    scenario.NODES = nodes
+    scenario.build_graph = build_graph
+    return scenario
 
 
 def test_no_write_steps_are_preserved():
@@ -94,3 +126,51 @@ def test_parallel_nodes_share_one_step():
     summary = "initial, flight, food, hotel"
     assert steps[1]["updates"] == {"gather": {"summary": summary}}
     assert steps[1]["state"] == {**steps[0]["state"], "summary": summary}
+
+
+def test_trace_graph_and_source():
+    from scenarios.export_trace import build_trace
+
+    scenario = scenario_module(
+        "s2",
+        build_routing_graph,
+        {"router": ("분류", route), "flight": ("항공", flight), "food": ("식사", food)},
+        ["분류가 항공으로 보냅니다.", "항공 결과를 기록합니다."],
+    )
+    trace = build_trace(scenario)
+
+    assert {node["id"]: node["label"] for node in trace["graph"]["nodes"]} == {
+        START: "START", END: "END", "router": "분류", "flight": "항공", "food": "식사"
+    }
+    assert {
+        (edge["source"], edge["target"], edge["conditional"], edge["label"])
+        for edge in trace["graph"]["edges"]
+    } == {
+        (START, "router", False, None),
+        ("router", "flight", True, "항공"),
+        ("router", "food", True, "식사"),
+        ("flight", END, False, None),
+        ("food", END, False, None),
+    }
+    assert trace["source"] == Path(__file__).read_text(encoding="utf-8")
+    assert trace["initialState"] == scenario.INITIAL_STATE
+    assert [step["activeNodes"] for step in trace["steps"]] == [["router"], ["flight"]]
+    assert [step["caption"] for step in trace["steps"]] == scenario.CAPTIONS
+
+    source_lines = trace["source"].splitlines()
+    assert trace["nodeCode"].keys() == scenario.NODES.keys()
+    for node_id, (_, function) in scenario.NODES.items():
+        span = trace["nodeCode"][node_id]
+        assert source_lines[span["startLine"] - 1].startswith(f"def {function.__name__}(")
+        assert source_lines[span["endLine"] - 1].lstrip().startswith("return ")
+
+
+@pytest.mark.parametrize("captions", [[], ["첫째", "둘째", "셋째", "넷째"]])
+def test_caption_count_must_equal_step_count(monkeypatch, captions):
+    from scenarios import s1_blog
+    from scenarios.export_trace import build_trace
+
+    monkeypatch.setattr(s1_blog, "CAPTIONS", captions)
+
+    with pytest.raises(ValueError, match="캡션"):
+        build_trace(s1_blog)
