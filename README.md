@@ -61,7 +61,8 @@ opsw-team/
 │  └─ prompt/             # 기능별 REASONS Canvas
 ├─ trace_schema/          # trace JSON 스키마 · 검증기 · 샘플 (Python ↔ 웹 계약)
 ├─ scenarios/             # LangGraph 시나리오 + trace 추출기 (OPSW-003에서 생성)
-├─ web/                   # Vite + React 앱 (OPSW-002에서 생성)
+├─ web/                   # Vite + React 앱
+│  ├─ src/panels/         # 대시보드 패널 4개 (그래프 · State · 코드 · 타임라인)
 │  └─ public/traces/      # 추출된 trace JSON
 ├─ tests/                 # 레포 구조 검사
 ├─ docs/superpowers/      # 설계 문서(specs/), 구현 계획(plans/)
@@ -79,7 +80,7 @@ opsw-team/
 | Git | 형상관리 | `git --version` → `git version 2.x` |
 | VS Code | 편집기 | `code --version` → 버전 출력 |
 | uv | Python 환경·패키지 관리 (Python도 자동 설치) | `uv --version` → `uv 0.x` |
-| Node.js 24 | 웹 개발 (OPSW-002 이후) | `node -v` → `v24.x` |
+| Node.js 24 | 웹 개발 | `node -v` → `v24.x` |
 | GitHub CLI | PR·Issue 작업 (선택이지만 권장) | `gh --version` → `gh version 2.x` |
 | Claude Code 또는 Codex | AI 개발 도구 (본인이 쓰는 것 하나) | `claude --version` 또는 `codex --version` → 버전 출력 |
 
@@ -163,7 +164,21 @@ codex exec "이 프로젝트에서 REASONS Canvas 파일은 어느 폴더에 저
 
 ### 6. 웹 실행
 
-OPSW-002(웹 앱 뼈대)가 머지된 뒤 이 자리에 추가합니다.
+레포 루트에서 실행합니다.
+
+```bash
+npm --prefix web install      # 처음 한 번, 그리고 web/package.json이 바뀌었을 때
+npm --prefix web run dev      # 개발 서버 실행
+```
+
+터미널에 나온 주소(기본 `http://localhost:5173/`)를 브라우저로 엽니다. 상단 드롭다운에 `web/public/traces/`에 있는 시나리오가 나오면 성공입니다. 개발 서버는 `Ctrl+C`로 끕니다.
+
+| 명령 | 하는 일 | 통과 기준 |
+|---|---|---|
+| `npm --prefix web test` | 웹 테스트 (Vitest) | 실패 0개 |
+| `npm --prefix web run build` | 타입 검사 + 배포용 빌드 (`web/dist/`) | 오류 없이 끝남 |
+| `npm --prefix web run lint` | ESLint | 오류 0개 |
+| `npm --prefix web run format:check` | Prettier 포맷 검사 (`format`은 자동 수정) | "All matched files use Prettier code style!" |
 
 ### 셋업 확인 체크리스트
 
@@ -171,5 +186,6 @@ OPSW-002(웹 앱 뼈대)가 머지된 뒤 이 자리에 추가합니다.
 - [ ] `uv run pytest` → 마지막 줄이 `N passed`, `failed` 없음
 - [ ] VS Code 확장 탭 `@recommended` → 모두 설치됨
 - [ ] AI 도구에 위 질문 → `spdd/prompt/`
+- [ ] `npm --prefix web install` 후 `npm --prefix web test` → 실패 0개
 
 셋업이 끝나면 [CONTRIBUTING.md](CONTRIBUTING.md)를 읽고 자기 담당 Issue에서 시작합니다.
