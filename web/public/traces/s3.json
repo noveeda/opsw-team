@@ -1,0 +1,157 @@
+{
+  "concept": "병렬 실행과 reducer를 통한 공유 State 병합",
+  "graph": {
+    "edges": [
+      {
+        "conditional": false,
+        "label": null,
+        "source": "__start__",
+        "target": "flight"
+      },
+      {
+        "conditional": false,
+        "label": null,
+        "source": "__start__",
+        "target": "food"
+      },
+      {
+        "conditional": false,
+        "label": null,
+        "source": "__start__",
+        "target": "hotel"
+      },
+      {
+        "conditional": false,
+        "label": null,
+        "source": "flight",
+        "target": "gather"
+      },
+      {
+        "conditional": false,
+        "label": null,
+        "source": "food",
+        "target": "gather"
+      },
+      {
+        "conditional": false,
+        "label": null,
+        "source": "gather",
+        "target": "__end__"
+      },
+      {
+        "conditional": false,
+        "label": null,
+        "source": "hotel",
+        "target": "gather"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "__end__",
+        "label": "END"
+      },
+      {
+        "id": "__start__",
+        "label": "START"
+      },
+      {
+        "id": "flight",
+        "label": "항공"
+      },
+      {
+        "id": "food",
+        "label": "맛집"
+      },
+      {
+        "id": "gather",
+        "label": "취합"
+      },
+      {
+        "id": "hotel",
+        "label": "숙소"
+      }
+    ]
+  },
+  "id": "s3",
+  "initialState": {
+    "destination": "제주",
+    "recommendations": []
+  },
+  "nodeCode": {
+    "flight": {
+      "endLine": 36,
+      "startLine": 32
+    },
+    "food": {
+      "endLine": 43,
+      "startLine": 39
+    },
+    "gather": {
+      "endLine": 56,
+      "startLine": 53
+    },
+    "hotel": {
+      "endLine": 50,
+      "startLine": 46
+    }
+  },
+  "source": "\"\"\"항공·숙소·맛집 에이전트의 추천을 공유 State에서 합친다.\"\"\"\n\nfrom operator import add\nfrom typing import Annotated, NotRequired, TypedDict, cast\n\nfrom langchain_core.language_models.fake_chat_models import FakeListChatModel\nfrom langgraph.graph import END, START, StateGraph\n\nID = \"s3\"\nTITLE = \"여행 계획\"\nCONCEPT = \"병렬 실행과 reducer를 통한 공유 State 병합\"\nINITIAL_STATE = {\"destination\": \"제주\", \"recommendations\": []}\nCAPTIONS = [\n    \"항공·숙소·맛집 에이전트가 같은 단계에서 각자 추천을 한 건씩 반환합니다. \"\n    \"리듀서(reducer)가 세 반환값을 공유 State의 추천 목록(recommendations) 하나로 합칩니다.\",\n    \"취합 노드는 합쳐진 추천 목록을 읽어 여행 계획(itinerary)을 만듭니다.\",\n]\n\n\nclass TravelState(TypedDict):\n    destination: str\n    recommendations: Annotated[list[str], add]\n    itinerary: NotRequired[str]\n\n\ndef _recommend(prompt: str, response: str) -> dict[str, list[str]]:\n    model = FakeListChatModel(responses=[response])\n    recommendation = cast(str, model.invoke(prompt).content)\n    return {\"recommendations\": [recommendation]}\n\n\ndef flight(state: TravelState) -> dict[str, list[str]]:\n    return _recommend(\n        f\"{state['destination']}까지 가는 항공편을 한 건 추천해 주세요.\",\n        \"김포에서 제주로 가는 오전 9시 항공편\",\n    )\n\n\ndef food(state: TravelState) -> dict[str, list[str]]:\n    return _recommend(\n        f\"{state['destination']}에서 먹을 음식과 장소를 한 곳 추천해 주세요.\",\n        \"제주 동문시장에서 고기국수 먹기\",\n    )\n\n\ndef hotel(state: TravelState) -> dict[str, list[str]]:\n    return _recommend(\n        f\"{state['destination']}에서 머물 숙소를 한 곳 추천해 주세요.\",\n        \"제주시 시내에 있는 호텔에서 1박\",\n    )\n\n\ndef gather(state: TravelState) -> dict[str, str]:\n    heading = f\"{state['destination']} 여행 계획\"\n    itinerary = \"\\n\".join([heading, *state[\"recommendations\"]])\n    return {\"itinerary\": itinerary}\n\n\nNODES = {\n    \"flight\": (\"항공\", flight),\n    \"food\": (\"맛집\", food),\n    \"hotel\": (\"숙소\", hotel),\n    \"gather\": (\"취합\", gather),\n}\n\n\ndef build_graph() -> StateGraph:\n    graph = StateGraph(TravelState)\n    for node_id, (_, function) in NODES.items():\n        graph.add_node(node_id, function)\n\n    parallel_nodes = [\"flight\", \"food\", \"hotel\"]\n    for node_id in parallel_nodes:\n        graph.add_edge(START, node_id)\n    graph.add_edge(parallel_nodes, \"gather\")\n    graph.add_edge(\"gather\", END)\n    return graph\n",
+  "steps": [
+    {
+      "activeNodes": [
+        "flight",
+        "food",
+        "hotel"
+      ],
+      "caption": "항공·숙소·맛집 에이전트가 같은 단계에서 각자 추천을 한 건씩 반환합니다. 리듀서(reducer)가 세 반환값을 공유 State의 추천 목록(recommendations) 하나로 합칩니다.",
+      "index": 0,
+      "state": {
+        "destination": "제주",
+        "recommendations": [
+          "김포에서 제주로 가는 오전 9시 항공편",
+          "제주 동문시장에서 고기국수 먹기",
+          "제주시 시내에 있는 호텔에서 1박"
+        ]
+      },
+      "updates": {
+        "flight": {
+          "recommendations": [
+            "김포에서 제주로 가는 오전 9시 항공편"
+          ]
+        },
+        "food": {
+          "recommendations": [
+            "제주 동문시장에서 고기국수 먹기"
+          ]
+        },
+        "hotel": {
+          "recommendations": [
+            "제주시 시내에 있는 호텔에서 1박"
+          ]
+        }
+      }
+    },
+    {
+      "activeNodes": [
+        "gather"
+      ],
+      "caption": "취합 노드는 합쳐진 추천 목록을 읽어 여행 계획(itinerary)을 만듭니다.",
+      "index": 1,
+      "state": {
+        "destination": "제주",
+        "itinerary": "제주 여행 계획\n김포에서 제주로 가는 오전 9시 항공편\n제주 동문시장에서 고기국수 먹기\n제주시 시내에 있는 호텔에서 1박",
+        "recommendations": [
+          "김포에서 제주로 가는 오전 9시 항공편",
+          "제주 동문시장에서 고기국수 먹기",
+          "제주시 시내에 있는 호텔에서 1박"
+        ]
+      },
+      "updates": {
+        "gather": {
+          "itinerary": "제주 여행 계획\n김포에서 제주로 가는 오전 9시 항공편\n제주 동문시장에서 고기국수 먹기\n제주시 시내에 있는 호텔에서 1박"
+        }
+      }
+    }
+  ],
+  "title": "여행 계획"
+}
