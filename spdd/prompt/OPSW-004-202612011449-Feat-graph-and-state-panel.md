@@ -34,13 +34,14 @@
 
 - `web/src/panels/GraphPanel.tsx`에서 React Flow 캔버스와 표시 상태를 연결한다.
 - `web/src/panels/graphView.ts`와 `graphView.test.ts`에서 실행 상태, dagre 좌표와 엣지 스타일 변환을 다룬다.
+- `web/src/App.test.tsx`에서 React Flow가 사용하는 브라우저 `ResizeObserver`를 jsdom 테스트에 제공한다.
 - `web/src/panels/StatePanel.tsx`, `StatePanel.test.tsx`, `stateChanges.ts`, `stateChanges.test.ts`에서 현재 값 표시와 변경 필드 계산을 다룬다.
 - `web/package.json`, `web/package-lock.json`에 `@xyflow/react@13.0.3`(그래프 렌더링), `@dagrejs/dagre@3.1.4`(자동 배치)를 추가한다.
 
 ## O — Operations
 
 1. State 스냅샷과 변경 필드 표시를 구현한다. `stateChanges.test.ts`에서 초기값 비교, 중첩 값과 키 순서, 추가된 필드를 검증한다. `StatePanel.test.tsx`에서 단계 전환과 초록 강조를 확인한다.
-2. 그래프 변환과 실행 강조를 구현한다. `graphView.test.ts`에서 병렬 실행, 재실행 우선순위, 되감기, 좌표와 조건부 엣지를 확인한다. 웹 빌드 후 순차·병렬 trace를 브라우저에서 확인한다.
+2. 그래프 변환과 실행 강조를 구현한다. `graphView.test.ts`에서 병렬 실행, 재실행 우선순위, 되감기, 좌표와 조건부 엣지를 확인한다. `App.test.tsx`의 기존 패널 통합 테스트를 실행하고, 웹 빌드 후 순차·병렬 trace를 브라우저에서 확인한다.
 
 ## N — Norms
 
@@ -53,3 +54,4 @@
 ## 변경 이력
 
 - 2026-12-01 최초 작성
+- 2026-12-01 React Flow를 연결한 뒤 jsdom에 없는 브라우저 API를 제공하도록 통합 테스트 범위를 명시.
