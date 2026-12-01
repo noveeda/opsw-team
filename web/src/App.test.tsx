@@ -5,7 +5,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import App from "./App";
 import { loadTraces } from "./loadTraces";
@@ -28,8 +28,21 @@ vi.mock("./panels/TimelinePanel", async (importOriginal) => {
   };
 });
 
+beforeEach(() => {
+  // jsdom has no layout engine. The browser test covers actual node placement.
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
+});
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.mocked(loadTraces).mockReset();
 });
 
