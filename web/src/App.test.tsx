@@ -78,6 +78,15 @@ test('moves within bounds and updates the caption and snapshot', async () => {
   const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
   await screen.findByText('캡션 0');
   expect(button('이전 단계').disabled).toBe(true);
+  fireEvent.click(button('다음 단계'));
+  expect(screen.getByText('캡션 1')).toBeTruthy();
+  fireEvent.click(button('이전 단계'));
+  expect(screen.getByText('캡션 0')).toBeTruthy();
+  fireEvent.click(button('다음 단계'));
+  fireEvent.click(button('다음 단계'));
+  expect(screen.getByText('캡션 2')).toBeTruthy();
+  expect(button('다음 단계').disabled).toBe(true);
+  fireEvent.click(button('첫 단계'));
   fireEvent.click(button('마지막 단계'));
   expect(screen.getByText('캡션 2')).toBeTruthy();
   expect(screen.getByText('"스냅샷 2"')).toBeTruthy();

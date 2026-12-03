@@ -40,6 +40,7 @@ export function TimelinePanel({
         <button type="button" className={buttonStyle} aria-label="첫 단계" disabled={stepIndex === 0} onClick={() => onStepChange(0)}>⏮</button>
         <button type="button" className={buttonStyle} aria-label="이전 단계" disabled={stepIndex === 0} onClick={() => onStepChange(stepIndex - 1)}>◀</button>
         <button type="button" className={buttonStyle} aria-label={playing ? "일시정지" : "재생"} disabled={stepIndex === lastStep} onClick={onTogglePlayback}>{playing ? "⏸" : "▶"}</button>
+        <button type="button" className={buttonStyle} aria-label="다음 단계" disabled={stepIndex === lastStep} onClick={() => onStepChange(stepIndex + 1)}>→</button>
         <button type="button" className={buttonStyle} aria-label="마지막 단계" disabled={stepIndex === lastStep} onClick={() => onStepChange(lastStep)}>⏭</button>
         <label className="flex items-center gap-2 text-sm">
           재생 속도
