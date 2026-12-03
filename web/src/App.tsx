@@ -12,6 +12,8 @@ export default function App() {
   const [traces, setTraces] = useState<Trace[] | null>(null);
   const [selectedId, setSelectedId] = useState("");
   const [stepIndex, setStepIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
 
   useEffect(() => {
     let cancelled = false;
@@ -26,10 +28,28 @@ export default function App() {
   }, []);
 
   const selected = traces?.find((trace) => trace.id === selectedId);
+  const lastStep = Math.max(0, (selected?.steps.length ?? 0) - 1);
+
+  useEffect(() => {
+    if (!playing || stepIndex >= lastStep) return;
+    const next = stepIndex + 1;
+    const timer = window.setTimeout(() => {
+      setStepIndex(next);
+      if (next === lastStep) setPlaying(false);
+    }, 1000 / speed);
+    return () => window.clearTimeout(timer);
+  }, [playing, stepIndex, lastStep, speed]);
+
+  function changeStep(index: number) {
+    const next = Math.min(lastStep, Math.max(0, index));
+    setStepIndex(next);
+    if (next === lastStep) setPlaying(false);
+  }
 
   function selectScenario(id: string) {
     setSelectedId(id);
     setStepIndex(0);
+    setPlaying(false);
   }
 
   return (
@@ -80,7 +100,11 @@ export default function App() {
             <TimelinePanel
               trace={selected}
               stepIndex={stepIndex}
-              onStepChange={setStepIndex}
+              onStepChange={changeStep}
+              playing={playing}
+              onTogglePlayback={() => setPlaying(!playing && stepIndex < lastStep)}
+              speed={speed}
+              onSpeedChange={setSpeed}
             />
           </div>
         </div>
