@@ -13,6 +13,24 @@
 
 실제 LLM은 호출하지 않습니다. 시나리오는 **진짜 LangGraph 코드**를 정해진 답을 돌려주는 가짜 모델로 실행하고, 그 기록을 웹이 재생합니다. 그래서 화면에 보이는 State 변화는 실제 LangGraph 동작과 같습니다.
 
+## 데모와 배포
+
+배포 예정 주소: [LangGraph 공유 State 시각화 데모](https://noveeda.github.io/opsw-team/).
+
+배포 전 저장소의 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정합니다. 이 저장소에서 Pages를 사용할 수 있는 요금제가 필요합니다. 설정 후 `main`에 변경 사항이 병합되면 Actions의 **Deploy to GitHub Pages** 워크플로가 실행됩니다.
+
+### 사용 오픈소스
+
+| 용도 | 프로젝트 | 라이선스 |
+|---|---|---|
+| 시나리오 및 가짜 모델 | LangGraph, LangChain Core | MIT |
+| 웹 UI 및 그래프 | React, React Flow, dagre, Tailwind CSS | MIT |
+| 코드 구문 강조 (#5) | prism-react-renderer | MIT |
+| 빌드 | Vite | MIT |
+| 타입 검사 | TypeScript | Apache-2.0 |
+| 테스트 및 trace 검증 | Vitest, pytest, jsonschema | MIT |
+| Python 패키지 관리 | uv | MIT 또는 Apache-2.0 |
+
 ## 프로젝트 파이프라인
 
 ### 데이터 흐름
@@ -171,7 +189,7 @@ npm --prefix web install      # 처음 한 번, 그리고 web/package.json이 �
 npm --prefix web run dev      # 개발 서버 실행
 ```
 
-터미널에 나온 주소(기본 `http://localhost:5173/`)를 브라우저로 엽니다. 상단 드롭다운에 `web/public/traces/`에 있는 시나리오가 나오면 성공입니다. 개발 서버는 `Ctrl+C`로 끕니다.
+터미널에 나온 주소(기본 `http://localhost:5173/opsw-team/`)를 브라우저로 엽니다. 상단 드롭다운에 `web/public/traces/`에 있는 시나리오가 나오면 성공입니다. 개발 서버는 `Ctrl+C`로 끕니다.
 
 | 명령 | 하는 일 | 통과 기준 |
 |---|---|---|
