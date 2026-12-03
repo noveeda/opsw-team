@@ -12,6 +12,8 @@ export default function App() {
   const [traces, setTraces] = useState<Trace[] | null>(null);
   const [selectedId, setSelectedId] = useState("");
   const [stepIndex, setStepIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
 
   useEffect(() => {
     let cancelled = false;
@@ -26,14 +28,32 @@ export default function App() {
   }, []);
 
   const selected = traces?.find((trace) => trace.id === selectedId);
+  const lastStep = Math.max(0, (selected?.steps.length ?? 0) - 1);
+
+  useEffect(() => {
+    if (!playing || stepIndex >= lastStep) return;
+    const next = stepIndex + 1;
+    const timer = window.setTimeout(() => {
+      setStepIndex(next);
+      if (next === lastStep) setPlaying(false);
+    }, 1000 / speed);
+    return () => window.clearTimeout(timer);
+  }, [playing, stepIndex, lastStep, speed]);
+
+  function changeStep(index: number) {
+    const next = Math.min(lastStep, Math.max(0, index));
+    setStepIndex(next);
+    if (next === lastStep) setPlaying(false);
+  }
 
   function selectScenario(id: string) {
     setSelectedId(id);
     setStepIndex(0);
+    setPlaying(false);
   }
 
   return (
-    <main className="flex min-h-screen flex-col gap-4 bg-slate-50 p-4 text-slate-900">
+    <main className="flex min-h-screen flex-col gap-4 md:h-dvh bg-slate-50 p-4 text-slate-900">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <h1 className="text-xl font-bold">LangGraph 공유 State 시각화</h1>
         {traces && traces.length > 0 && (
@@ -66,7 +86,7 @@ export default function App() {
       )}
 
       {selected && (
-        <div className="grid flex-1 grid-cols-3 grid-rows-[minmax(16rem,2fr)_minmax(10rem,1fr)_auto] gap-4">
+        <div className="grid flex-1 grid-cols-3 grid-rows-[minmax(16rem,auto)_auto_minmax(10rem,1fr)] gap-4 md:min-h-0 md:grid-rows-[minmax(16rem,auto)_auto_minmax(6rem,1fr)]">
           <div className="col-span-2">
             <GraphPanel trace={selected} stepIndex={stepIndex} />
           </div>
@@ -74,14 +94,18 @@ export default function App() {
             <StatePanel trace={selected} stepIndex={stepIndex} />
           </div>
           <div className="col-span-3">
-            <CodePanel trace={selected} stepIndex={stepIndex} />
-          </div>
-          <div className="col-span-3">
             <TimelinePanel
               trace={selected}
               stepIndex={stepIndex}
-              onStepChange={setStepIndex}
+              onStepChange={changeStep}
+              playing={playing}
+              onTogglePlayback={() => setPlaying(!playing && stepIndex < lastStep)}
+              speed={speed}
+              onSpeedChange={setSpeed}
             />
+          </div>
+          <div className="col-span-3">
+            <CodePanel trace={selected} stepIndex={stepIndex} />
           </div>
         </div>
       )}

@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -42,6 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.mocked(loadTraces).mockReset();
 });
@@ -60,7 +62,7 @@ function fakeTrace(id: string, title: string, concept: string): Trace {
       activeNodes: ["a"],
       caption: `캡션 ${index}`,
       updates: { a: {} },
-      state: {},
+      state: { stage: `스냅샷 ${index}` },
     })),
   };
 }
@@ -69,6 +71,65 @@ const TRACES = [
   fakeTrace("s1", "블로그 글 작성", "개념 하나"),
   fakeTrace("s2", "고객 문의 처리", "개념 둘"),
 ];
+
+test('moves within bounds and updates the caption and snapshot', async () => {
+  vi.mocked(loadTraces).mockResolvedValue(TRACES);
+  render(<App />);
+  const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+  await screen.findByText('캡션 0');
+  expect(button('이전 단계').disabled).toBe(true);
+  fireEvent.click(button('다음 단계'));
+  expect(screen.getByText('캡션 1')).toBeTruthy();
+  fireEvent.click(button('이전 단계'));
+  expect(screen.getByText('캡션 0')).toBeTruthy();
+  fireEvent.click(button('다음 단계'));
+  fireEvent.click(button('다음 단계'));
+  expect(screen.getByText('캡션 2')).toBeTruthy();
+  expect(button('다음 단계').disabled).toBe(true);
+  fireEvent.click(button('첫 단계'));
+  fireEvent.click(button('마지막 단계'));
+  expect(screen.getByText('캡션 2')).toBeTruthy();
+  expect(screen.getByText('"스냅샷 2"')).toBeTruthy();
+  expect(button('재생').disabled).toBe(true);
+  fireEvent.change(screen.getByRole('slider', { name: '진행 단계' }), { target: { value: '1' } });
+  expect(screen.getByText('캡션 1')).toBeTruthy();
+  fireEvent.click(button('첫 단계'));
+  expect(screen.getByText('캡션 0')).toBeTruthy();
+});
+
+test.each([[0.5, 2000], [1, 1000], [2, 500]])('plays at %sx and stops at the last step', async (speed, delay) => {
+  vi.mocked(loadTraces).mockResolvedValue(TRACES);
+  render(<App />);
+  await screen.findByText('캡션 0');
+  vi.useFakeTimers();
+  fireEvent.change(screen.getByRole('combobox', { name: '재생 속도' }), { target: { value: String(speed) } });
+  fireEvent.click(screen.getByRole('button', { name: '재생' }));
+  act(() => vi.advanceTimersByTime(delay - 1));
+  expect(screen.getByText('캡션 0')).toBeTruthy();
+  act(() => vi.advanceTimersByTime(1));
+  expect(screen.getByText('캡션 1')).toBeTruthy();
+  act(() => vi.advanceTimersByTime(delay));
+  expect(screen.getByText('캡션 2')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: '일시정지' })).toBeNull();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test('pauses playback on demand and on scenario change', async () => {
+  vi.mocked(loadTraces).mockResolvedValue(TRACES);
+  render(<App />);
+  await screen.findByText('캡션 0');
+  vi.useFakeTimers();
+  fireEvent.click(screen.getByRole('button', { name: '재생' }));
+  fireEvent.click(screen.getByRole('button', { name: '일시정지' }));
+  act(() => vi.advanceTimersByTime(1000));
+  expect(screen.getByText('캡션 0')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '재생' }));
+  act(() => vi.advanceTimersByTime(1000));
+  fireEvent.change(screen.getByRole('combobox', { name: '시나리오' }), { target: { value: 's2' } });
+  act(() => vi.advanceTimersByTime(1000));
+  expect(screen.getByText('캡션 0')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: '일시정지' })).toBeNull();
+});
 
 test("renders page heading", async () => {
   vi.mocked(loadTraces).mockResolvedValue(TRACES);
