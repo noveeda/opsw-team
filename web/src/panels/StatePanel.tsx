@@ -1,6 +1,6 @@
 import type { Trace } from "../trace";
+import { getStateChanges } from "./stateChanges";
 
-// 자리 표시. 실제 구현은 OPSW-004. props 시그니처는 OPSW-002 Canvas의 계약이므로 바꾸지 않는다.
 export function StatePanel({
   trace,
   stepIndex,
@@ -8,21 +8,41 @@ export function StatePanel({
   trace: Trace;
   stepIndex: number;
 }) {
+  const { state, changedFields } = getStateChanges(trace, stepIndex);
+  const fields = Object.entries(state);
+
   return (
     <section
       aria-label="State"
-      className="flex h-full flex-col gap-2 rounded-lg border border-slate-300 bg-white p-4"
+      className="flex h-full min-w-0 flex-col gap-2 rounded-lg border border-slate-300 bg-white p-4"
     >
-      <h2 className="font-semibold">State</h2>
-      <p className="text-sm text-slate-500">OPSW-004에서 구현</p>
-      <p className="text-sm text-slate-500">
-        필드{" "}
-        {
-          Object.keys(trace.steps[stepIndex]?.state ?? trace.initialState)
-            .length
-        }
-        개 · 단계 {stepIndex + 1}
-      </p>
+      <h2 className="font-semibold">공유 State</h2>
+      {fields.length === 0 ? (
+        <p className="text-sm text-slate-600">표시할 필드가 없습니다.</p>
+      ) : (
+        <dl className="space-y-2">
+          {fields.map(([key, value]) => (
+            <div
+              key={key}
+              className={
+                changedFields.has(key)
+                  ? "rounded border border-green-300 bg-green-50 px-3 py-2 text-green-900"
+                  : "rounded border border-slate-200 bg-slate-50 px-3 py-2"
+              }
+            >
+              <dt className="font-mono text-sm font-semibold break-all">
+                {key}
+              </dt>
+              <dd className="font-mono text-sm break-words whitespace-pre-wrap">
+                {changedFields.has(key) && (
+                  <span className="sr-only">변경됨 </span>
+                )}
+                {JSON.stringify(value, null, 2)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </section>
   );
 }
