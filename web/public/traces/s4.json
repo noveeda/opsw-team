@@ -1,0 +1,186 @@
+{
+  "concept": "공유 State의 반복 횟수, 순환과 종료 조건",
+  "graph": {
+    "edges": [
+      {
+        "conditional": false,
+        "label": null,
+        "source": "__start__",
+        "target": "writer"
+      },
+      {
+        "conditional": true,
+        "label": "통과",
+        "source": "reviewer",
+        "target": "__end__"
+      },
+      {
+        "conditional": true,
+        "label": "수정 필요",
+        "source": "reviewer",
+        "target": "writer"
+      },
+      {
+        "conditional": false,
+        "label": null,
+        "source": "writer",
+        "target": "reviewer"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "__end__",
+        "label": "END"
+      },
+      {
+        "id": "__start__",
+        "label": "START"
+      },
+      {
+        "id": "reviewer",
+        "label": "비평가"
+      },
+      {
+        "id": "writer",
+        "label": "작성자"
+      }
+    ]
+  },
+  "id": "s4",
+  "initialState": {
+    "iteration": 0,
+    "task": "문자열의 앞뒤 공백을 제거하고 소문자로 바꾸세요."
+  },
+  "nodeCode": {
+    "reviewer": {
+      "endLine": 52,
+      "startLine": 40
+    },
+    "writer": {
+      "endLine": 37,
+      "startLine": 32
+    }
+  },
+  "source": "\"\"\"작성자와 비평가가 공유 State를 읽어 코드를 고치고 종료한다.\"\"\"\n\nfrom typing import Literal, NotRequired, TypedDict, cast\n\nfrom langchain_core.language_models.fake_chat_models import FakeListChatModel\nfrom langgraph.graph import END, START, StateGraph\n\nID = \"s4\"\nTITLE = \"코드 작성·리뷰\"\nCONCEPT = \"공유 State의 반복 횟수, 순환과 종료 조건\"\nINITIAL_STATE = {\"task\": \"문자열의 앞뒤 공백을 제거하고 소문자로 바꾸세요.\", \"iteration\": 0}\nCAPTIONS = [\n    \"작성자가 첫 초안을 남기고 반복 횟수(iteration)를 1로 올립니다.\",\n    \"비평가가 초안에 공백 제거가 빠진 것을 확인하고 수정 필요 판정을 남깁니다.\",\n    \"작성자가 피드백을 읽고 공백 제거를 추가해 두 번째 초안을 남깁니다.\",\n    \"비평가가 소문자 변환도 필요하다는 피드백을 남겨 다시 작성자로 돌아갑니다.\",\n    \"작성자가 두 번째 피드백을 반영해 공백 제거와 소문자 변환을 모두 적용합니다.\",\n    \"비평가가 두 조건을 확인해 통과 판정을 남기고 반복을 끝냅니다.\",\n]\n\nVerdict = Literal[\"수정 필요\", \"통과\"]\n\n\nclass CodeReviewState(TypedDict):\n    task: str\n    iteration: int\n    draft: NotRequired[str]\n    feedback: NotRequired[str]\n    verdict: NotRequired[Verdict]\n\n\ndef writer(state: CodeReviewState) -> dict[str, int | str]:\n    iteration = state[\"iteration\"] + 1\n    expression = (\"text\", \"text.strip()\", \"text.strip().lower()\")[iteration - 1]\n    model = FakeListChatModel(responses=[f\"def normalize(text):\\n    return {expression}\\n\"])\n    draft = model.invoke(f\"{state['task']}\\n이전 피드백: {state.get('feedback', '없음')}\").content\n    return {\"iteration\": iteration, \"draft\": cast(str, draft)}\n\n\ndef reviewer(state: CodeReviewState) -> dict[str, str]:\n    draft = state[\"draft\"]\n    verdict: Verdict = \"수정 필요\"\n    if \".strip()\" not in draft:\n        feedback = \"앞뒤 공백을 제거하세요.\"\n    elif \".lower()\" not in draft:\n        feedback = \"소문자로 변환하세요.\"\n    else:\n        verdict = \"통과\"\n        feedback = \"공백 제거와 소문자 변환을 확인했습니다.\"\n    model = FakeListChatModel(responses=[feedback])\n    reply = model.invoke(f\"{state['task']}\\n리뷰할 초안:\\n{draft}\").content\n    return {\"verdict\": verdict, \"feedback\": cast(str, reply)}\n\n\ndef route_by_verdict(state: CodeReviewState) -> Verdict:\n    return state[\"verdict\"]\n\n\nNODES = {\n    \"writer\": (\"작성자\", writer),\n    \"reviewer\": (\"비평가\", reviewer),\n}\n\n\ndef build_graph() -> StateGraph:\n    graph = StateGraph(CodeReviewState)\n    for node_id, (_, function) in NODES.items():\n        graph.add_node(node_id, function)\n    graph.add_edge(START, \"writer\")\n    graph.add_edge(\"writer\", \"reviewer\")\n    graph.add_conditional_edges(\"reviewer\", route_by_verdict, {\"수정 필요\": \"writer\", \"통과\": END})\n    return graph\n",
+  "steps": [
+    {
+      "activeNodes": [
+        "writer"
+      ],
+      "caption": "작성자가 첫 초안을 남기고 반복 횟수(iteration)를 1로 올립니다.",
+      "index": 0,
+      "state": {
+        "draft": "def normalize(text):\n    return text\n",
+        "iteration": 1,
+        "task": "문자열의 앞뒤 공백을 제거하고 소문자로 바꾸세요."
+      },
+      "updates": {
+        "writer": {
+          "draft": "def normalize(text):\n    return text\n",
+          "iteration": 1
+        }
+      }
+    },
+    {
+      "activeNodes": [
+        "reviewer"
+      ],
+      "caption": "비평가가 초안에 공백 제거가 빠진 것을 확인하고 수정 필요 판정을 남깁니다.",
+      "index": 1,
+      "state": {
+        "draft": "def normalize(text):\n    return text\n",
+        "feedback": "앞뒤 공백을 제거하세요.",
+        "iteration": 1,
+        "task": "문자열의 앞뒤 공백을 제거하고 소문자로 바꾸세요.",
+        "verdict": "수정 필요"
+      },
+      "updates": {
+        "reviewer": {
+          "feedback": "앞뒤 공백을 제거하세요.",
+          "verdict": "수정 필요"
+        }
+      }
+    },
+    {
+      "activeNodes": [
+        "writer"
+      ],
+      "caption": "작성자가 피드백을 읽고 공백 제거를 추가해 두 번째 초안을 남깁니다.",
+      "index": 2,
+      "state": {
+        "draft": "def normalize(text):\n    return text.strip()\n",
+        "feedback": "앞뒤 공백을 제거하세요.",
+        "iteration": 2,
+        "task": "문자열의 앞뒤 공백을 제거하고 소문자로 바꾸세요.",
+        "verdict": "수정 필요"
+      },
+      "updates": {
+        "writer": {
+          "draft": "def normalize(text):\n    return text.strip()\n",
+          "iteration": 2
+        }
+      }
+    },
+    {
+      "activeNodes": [
+        "reviewer"
+      ],
+      "caption": "비평가가 소문자 변환도 필요하다는 피드백을 남겨 다시 작성자로 돌아갑니다.",
+      "index": 3,
+      "state": {
+        "draft": "def normalize(text):\n    return text.strip()\n",
+        "feedback": "소문자로 변환하세요.",
+        "iteration": 2,
+        "task": "문자열의 앞뒤 공백을 제거하고 소문자로 바꾸세요.",
+        "verdict": "수정 필요"
+      },
+      "updates": {
+        "reviewer": {
+          "feedback": "소문자로 변환하세요.",
+          "verdict": "수정 필요"
+        }
+      }
+    },
+    {
+      "activeNodes": [
+        "writer"
+      ],
+      "caption": "작성자가 두 번째 피드백을 반영해 공백 제거와 소문자 변환을 모두 적용합니다.",
+      "index": 4,
+      "state": {
+        "draft": "def normalize(text):\n    return text.strip().lower()\n",
+        "feedback": "소문자로 변환하세요.",
+        "iteration": 3,
+        "task": "문자열의 앞뒤 공백을 제거하고 소문자로 바꾸세요.",
+        "verdict": "수정 필요"
+      },
+      "updates": {
+        "writer": {
+          "draft": "def normalize(text):\n    return text.strip().lower()\n",
+          "iteration": 3
+        }
+      }
+    },
+    {
+      "activeNodes": [
+        "reviewer"
+      ],
+      "caption": "비평가가 두 조건을 확인해 통과 판정을 남기고 반복을 끝냅니다.",
+      "index": 5,
+      "state": {
+        "draft": "def normalize(text):\n    return text.strip().lower()\n",
+        "feedback": "공백 제거와 소문자 변환을 확인했습니다.",
+        "iteration": 3,
+        "task": "문자열의 앞뒤 공백을 제거하고 소문자로 바꾸세요.",
+        "verdict": "통과"
+      },
+      "updates": {
+        "reviewer": {
+          "feedback": "공백 제거와 소문자 변환을 확인했습니다.",
+          "verdict": "통과"
+        }
+      }
+    }
+  ],
+  "title": "코드 작성·리뷰"
+}
