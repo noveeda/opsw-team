@@ -6,6 +6,7 @@ import { CodePanel } from "./CodePanel";
 afterEach(() => {
   cleanup();
   Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  vi.restoreAllMocks();
 });
 
 test("shows all source lines and scrolls to the first of the active lines", () => {
@@ -14,6 +15,14 @@ test("shows all source lines and scrolls to the first of the active lines", () =
     configurable: true,
     value: scroll,
   });
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const line = this.dataset.line;
+    if (line) return new DOMRect(0, Number(line) * 50, 100, 25);
+    return new DOMRect(0, 0, 100, 75);
+  });
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(75);
   const trace: Trace = {
     id: "s3", title: "병렬", concept: "", graph: { nodes: [], edges: [] },
     source: "# 준비\na = 1\nb = 2\nc = 3",
@@ -34,9 +43,11 @@ test("shows all source lines and scrolls to the first of the active lines", () =
   expect(code.querySelectorAll("[data-line]")).toHaveLength(4);
   expect(code.textContent).toContain("# 준비");
   expect(active()).toEqual(["2", "4"]);
-  expect(scroll.mock.contexts.at(-1)).toBe(code.querySelector('[data-line="2"]'));
+  const source = screen.getByLabelText("Python 소스");
+  expect(source.scrollTop).toBe(50);
 
   rerender(<CodePanel trace={trace} stepIndex={1} />);
   expect(active()).toEqual(["4"]);
-  expect(scroll.mock.contexts.at(-1)).toBe(code.querySelector('[data-line="4"]'));
+  expect(source.scrollTop).toBe(200);
+  expect(scroll).not.toHaveBeenCalled();
 });

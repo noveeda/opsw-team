@@ -53,7 +53,7 @@ export default function App() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col gap-4 bg-slate-50 p-4 text-slate-900">
+    <main className="flex min-h-screen flex-col gap-4 md:h-dvh bg-slate-50 p-4 text-slate-900">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <h1 className="text-xl font-bold">LangGraph 공유 State 시각화</h1>
         {traces && traces.length > 0 && (
@@ -86,15 +86,12 @@ export default function App() {
       )}
 
       {selected && (
-        <div className="grid flex-1 grid-cols-3 grid-rows-[minmax(16rem,2fr)_minmax(10rem,1fr)_auto] gap-4">
+        <div className="grid flex-1 grid-cols-3 grid-rows-[minmax(16rem,auto)_auto_minmax(10rem,1fr)] gap-4 md:min-h-0 md:grid-rows-[minmax(16rem,auto)_auto_minmax(6rem,1fr)]">
           <div className="col-span-2">
             <GraphPanel trace={selected} stepIndex={stepIndex} />
           </div>
           <div>
             <StatePanel trace={selected} stepIndex={stepIndex} />
-          </div>
-          <div className="col-span-3">
-            <CodePanel trace={selected} stepIndex={stepIndex} />
           </div>
           <div className="col-span-3">
             <TimelinePanel
@@ -106,6 +103,9 @@ export default function App() {
               speed={speed}
               onSpeedChange={setSpeed}
             />
+          </div>
+          <div className="col-span-3">
+            <CodePanel trace={selected} stepIndex={stepIndex} />
           </div>
         </div>
       )}
