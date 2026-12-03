@@ -18,6 +18,9 @@ CAPTIONS = [
     "비평가가 두 조건을 확인해 통과 판정을 남기고 반복을 끝냅니다.",
 ]
 
+STRIP_FEEDBACK = "앞뒤 공백을 제거하세요."
+LOWER_FEEDBACK = "소문자로 변환하세요."
+
 Verdict = Literal["수정 필요", "통과"]
 
 
@@ -31,7 +34,13 @@ class CodeReviewState(TypedDict):
 
 def writer(state: CodeReviewState) -> dict[str, int | str]:
     iteration = state["iteration"] + 1
-    expression = ("text", "text.strip()", "text.strip().lower()")[iteration - 1]
+    previous_draft = state.get("draft", "")
+    feedback = state.get("feedback")
+    expression = "text"
+    if feedback == STRIP_FEEDBACK or ".strip()" in previous_draft:
+        expression += ".strip()"
+    if feedback == LOWER_FEEDBACK or ".lower()" in previous_draft:
+        expression += ".lower()"
     model = FakeListChatModel(responses=[f"def normalize(text):\n    return {expression}\n"])
     draft = model.invoke(f"{state['task']}\n이전 피드백: {state.get('feedback', '없음')}").content
     return {"iteration": iteration, "draft": cast(str, draft)}
@@ -41,9 +50,9 @@ def reviewer(state: CodeReviewState) -> dict[str, str]:
     draft = state["draft"]
     verdict: Verdict = "수정 필요"
     if ".strip()" not in draft:
-        feedback = "앞뒤 공백을 제거하세요."
+        feedback = STRIP_FEEDBACK
     elif ".lower()" not in draft:
-        feedback = "소문자로 변환하세요."
+        feedback = LOWER_FEEDBACK
     else:
         verdict = "통과"
         feedback = "공백 제거와 소문자 변환을 확인했습니다."

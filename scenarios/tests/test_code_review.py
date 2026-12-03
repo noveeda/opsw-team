@@ -37,6 +37,18 @@ def test_code_review_rotates_and_ends():
     assert "text.strip().lower()" in steps[5]["draft"]
 
 
+def test_writer_changes_draft_when_only_feedback_changes():
+    from scenarios import s4_code_review
+
+    state = s4_code_review.INITIAL_STATE | s4_code_review.writer(s4_code_review.INITIAL_STATE)
+    strip = s4_code_review.writer({**state, "feedback": "앞뒤 공백을 제거하세요."})
+    lower = s4_code_review.writer({**state, "feedback": "소문자로 변환하세요."})
+
+    assert strip["iteration"] == lower["iteration"] == 2
+    assert strip["draft"] == "def normalize(text):\n    return text.strip()\n"
+    assert lower["draft"] == "def normalize(text):\n    return text.lower()\n"
+
+
 def test_code_review_trace_is_deterministic(tmp_path):
     from scenarios import s4_code_review
 
