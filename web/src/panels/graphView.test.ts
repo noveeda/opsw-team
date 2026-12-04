@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 
 import parallelTrace from "../../public/traces/s3.json";
+import reviewTrace from "../../public/traces/s4.json";
 import type { Trace } from "../trace";
 import { getNodeStatuses, layoutGraph } from "./graphView";
 
@@ -102,4 +103,15 @@ test("separates parallel nodes and places all edges in a cyclic graph", () => {
   });
   expect(cycle.nodes[0].position).not.toEqual(cycle.nodes[1].position);
   expect(cycle.edges).toHaveLength(2);
+});
+
+test("highlights the writer and reviewer again when replaying the review trace", () => {
+  for (const [stepIndex, { activeNodes }] of reviewTrace.steps.entries()) {
+    const [activeNode] = activeNodes;
+    const otherNode = activeNode === "writer" ? "reviewer" : "writer";
+    expect(getNodeStatuses(reviewTrace, stepIndex)).toMatchObject({
+      [activeNode]: "active",
+      [otherNode]: stepIndex === 0 ? "pending" : "completed",
+    });
+  }
 });
